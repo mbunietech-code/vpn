@@ -55,6 +55,7 @@ class SingboxConfigTest extends TestCase
 
         $this->assertSame('tun', $cfg['inbounds'][0]['type']);
         $this->assertTrue($cfg['inbounds'][0]['auto_route']);
+        $this->assertSame(1400, $cfg['inbounds'][0]['mtu'], 'UDP (calls) must not fragment on China lines');
         $this->assertContains('192.168.0.0/16', $cfg['inbounds'][0]['route_exclude_address']);
         $this->assertContains('fe80::/10', $cfg['inbounds'][0]['route_exclude_address']);
 
@@ -242,19 +243,19 @@ class SingboxConfigTest extends TestCase
         $this->assertSame(50, collect($windows['outbounds'])->firstWhere('tag', 'auto')['tolerance']);
     }
 
-    public function test_desktop_sends_udp_calls_over_hysteria2_and_tcp_keeps_auto(): void
+    public function test_udp_calls_use_reality_first_and_tcp_keeps_auto(): void
     {
         $sub = $this->activeSub();
 
-        foreach (['windows', 'macos'] as $platform) {
+        foreach (['windows', 'macos', 'android'] as $platform) {
             $cfg = $this->getJson("/sub/{$sub->sub_token}?format=singbox&platform={$platform}&protocol=auto")->assertOk()->json();
             $ob = collect($cfg['outbounds'])->keyBy('tag');
 
             $udp = $ob['udp-auto'];
             $this->assertSame('urltest', $udp['type']);
-            $this->assertSame('Tokyo 1 · Hysteria2', $udp['outbounds'][0], 'Hysteria2 first for calls');
-            $this->assertContains('Tokyo 1 · REALITY', $udp['outbounds'], 'REALITY when UDP is blocked');
-            $this->assertSame(300, $udp['tolerance']);
+            $this->assertSame('Tokyo 1 · REALITY', $udp['outbounds'][0], 'REALITY first: calls survive blocked UDP');
+            $this->assertContains('Tokyo 1 · Hysteria2', $udp['outbounds'], 'Hysteria2 when REALITY fails');
+            $this->assertSame(10000, $udp['tolerance'], 'stay on REALITY unless it actually fails');
             $this->assertNotContains('udp-auto', $ob['proxy']['outbounds'], 'not a server in the app list');
 
             $rules = $cfg['route']['rules'];
@@ -262,11 +263,50 @@ class SingboxConfigTest extends TestCase
             $this->assertSame('proxy', $cfg['route']['final'], 'TCP still follows the user choice');
         }
 
-        // Phones already prefer Hysteria2 in auto; a forced protocol has nothing to choose.
+        // TCP on phones is still Hysteria2-first (fast); only UDP moved to TCP.
         $android = $this->getJson("/sub/{$sub->sub_token}?format=singbox&platform=android&protocol=auto")->json();
-        $this->assertNull(collect($android['outbounds'])->firstWhere('tag', 'udp-auto'));
+        $auto = collect($android['outbounds'])->firstWhere('tag', 'auto');
+        $this->assertStringContainsString('Hysteria2', $auto['outbounds'][0]);
+
+        // A forced protocol has nothing to choose.
         $reality = $this->getJson("/sub/{$sub->sub_token}?format=singbox&platform=windows&protocol=reality")->json();
         $this->assertNull(collect($reality['outbounds'])->firstWhere('tag', 'udp-auto'));
+    }
+
+    public function test_udp_can_prefer_hysteria2_with_the_env_switch(): void
+    {
+        config(['services.mvpn.udp_via' => 'udp']);
+        $sub = $this->activeSub();
+
+        $cfg = $this->getJson("/sub/{$sub->sub_token}?format=singbox&platform=android&protocol=auto")->assertOk()->json();
+        $udp = collect($cfg['outbounds'])->firstWhere('tag', 'udp-auto');
+
+        $this->assertSame('Tokyo 1 · Hysteria2', $udp['outbounds'][0]);
+        $this->assertContains('Tokyo 1 · REALITY', $udp['outbounds']);
+    }
+
+    public function test_whatsapp_dns_goes_through_the_tunnel_before_china_direct(): void
+    {
+        $sub = $this->activeSub();
+
+        $cfg = $this->getJson("/sub/{$sub->sub_token}?format=singbox&platform=android")->assertOk()->json();
+
+        $whatsappAt = null;
+        $chinaAt = null;
+        foreach ($cfg['dns']['rules'] as $i => $rule) {
+            if (($rule['server'] ?? null) === 'proxy-dns' && isset($rule['domain_suffix'])) {
+                $whatsappAt = $i;
+                $this->assertContains('whatsapp.net', $rule['domain_suffix']);
+                $this->assertContains('whatsapp.com', $rule['domain_suffix']);
+            }
+            if (($rule['server'] ?? null) === 'direct-dns' && ($rule['rule_set'] ?? null) === ['geosite-cn']) {
+                $chinaAt = $i;
+            }
+        }
+
+        $this->assertNotNull($whatsappAt, 'WhatsApp must resolve through the tunnel');
+        $this->assertNotNull($chinaAt);
+        $this->assertLessThan($chinaAt, $whatsappAt, 'WhatsApp rule must come before the China-direct rule');
     }
 
     public function test_android_tun_excludes_debug_and_system_packages(): void

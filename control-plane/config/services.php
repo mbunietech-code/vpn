@@ -130,6 +130,9 @@ return [
         'hysteria_down_mbps' => (int) env('MVPN_HYSTERIA_DOWN_MBPS', 50),
         // How often the app re-tests servers and moves off a failing one.
         'urltest_interval' => env('MVPN_URLTEST_INTERVAL', '1m'),
+        // Where UDP (WhatsApp/voice calls) goes: "tcp" sends it through REALITY
+        // (works when China blocks UDP), "udp" tries Hysteria2 first.
+        'udp_via' => env('MVPN_UDP_VIA', 'tcp'),
     ],
 
     // MbunieEduHub (mbuniehub.com): signed partner API (EduHub sells/activates VPN plans).
