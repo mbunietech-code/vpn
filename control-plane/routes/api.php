@@ -61,6 +61,7 @@ Route::middleware(['auth:sanctum', RejectRevokedDevice::class])->group(function 
 Route::prefix('node')->group(function () {
     Route::get('peers', [NodeController::class, 'peers']);
     Route::post('health', [NodeController::class, 'health']);
+    Route::get('command', [NodeController::class, 'command']);
     Route::post('openvpn-profile', [NodeController::class, 'openvpnProfile']);
     // Per-customer traffic, once a minute (agent >= 0.5.0). Each throttle has
     // its own prefix: a plain one is keyed by IP alone, so it would share its

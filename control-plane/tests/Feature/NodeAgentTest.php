@@ -216,4 +216,38 @@ class NodeAgentTest extends TestCase
 
         $this->assertSame(3, $sub->peers()->where('node_id', $node->id)->count());
     }
+
+    public function test_command_hands_out_a_reboot_request_exactly_once(): void
+    {
+        $node = $this->freshNode(['status' => 'online']);
+
+        $this->withToken(self::TOKEN)->getJson('/api/node/command')
+            ->assertOk()->assertExactJson(['reboot' => false]);
+
+        $node->forceFill(['reboot_requested_at' => now()])->save();
+
+        $this->withToken(self::TOKEN)->getJson('/api/node/command')
+            ->assertOk()->assertExactJson(['reboot' => true]);
+        // Cleared on delivery: the node coming back up must not reboot again.
+        $this->withToken(self::TOKEN)->getJson('/api/node/command')
+            ->assertOk()->assertExactJson(['reboot' => false]);
+        $this->assertNull($node->fresh()->reboot_requested_at);
+    }
+
+    public function test_command_ignores_a_stale_reboot_request(): void
+    {
+        $node = $this->freshNode(['status' => 'online']);
+        $node->forceFill(['reboot_requested_at' => now()->subMinutes(11)])->save();
+
+        $this->withToken(self::TOKEN)->getJson('/api/node/command')
+            ->assertOk()->assertExactJson(['reboot' => false]);
+        $this->assertNull($node->fresh()->reboot_requested_at);
+    }
+
+    public function test_command_requires_the_node_token(): void
+    {
+        $this->freshNode();
+
+        $this->withToken('wrong')->getJson('/api/node/command')->assertUnauthorized();
+    }
 }

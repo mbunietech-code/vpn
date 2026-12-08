@@ -18,6 +18,7 @@ class Node extends Model
     protected $casts = [
         'health' => 'array',
         'last_health_at' => 'datetime',
+        'reboot_requested_at' => 'datetime',
         'api_secret' => 'encrypted',
         'openvpn_config' => 'encrypted',
         'openvpn_username' => 'encrypted',

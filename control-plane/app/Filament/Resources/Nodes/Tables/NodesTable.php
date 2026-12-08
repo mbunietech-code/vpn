@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\Nodes\Tables;
 
+use App\Models\Node;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -42,6 +45,22 @@ class NodesTable
                     ->badge()
                     ->color('gray'),
             ])
-            ->recordActions([EditAction::make()]);
+            ->recordActions([
+                Action::make('reboot')
+                    ->label('Reboot')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (Node $record) => 'Reboot '.$record->name.'?')
+                    ->modalDescription('The server restarts within ~30 seconds and every connected customer drops for about a minute, then reconnects by themselves.')
+                    ->modalSubmitActionLabel('Reboot now')
+                    ->action(function (Node $record) {
+                        $record->forceFill(['reboot_requested_at' => now()])->save();
+                        Notification::make()->title('Reboot requested')
+                            ->body($record->name.' will restart within ~30 seconds.')
+                            ->success()->send();
+                    }),
+                EditAction::make(),
+            ]);
     }
 }
