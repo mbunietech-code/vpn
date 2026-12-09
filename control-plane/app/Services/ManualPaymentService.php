@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ProofRequiredException;
 use App\Jobs\ProvisionSubscriptionJob;
 use App\Models\AuditLog;
 use App\Models\Invoice;
@@ -13,6 +14,12 @@ class ManualPaymentService
     {
         if ($invoice->status === 'paid') {
             return;
+        }
+
+        // Manual payments are only ever approved against evidence. Automatic
+        // providers (webhooks) never go through here without their own proof.
+        if ($invoice->provider === 'manual' && ! $invoice->proof_path) {
+            throw new ProofRequiredException;
         }
 
         $invoice->update([

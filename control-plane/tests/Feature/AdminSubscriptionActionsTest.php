@@ -168,7 +168,7 @@ class AdminSubscriptionActionsTest extends TestCase
         $invoice = Invoice::create([
             'user_id' => $cust->id, 'plan_code' => 'm1', 'provider' => 'manual',
             'currency' => 'tzs', 'amount_cents' => 2000000, 'status' => 'pending_review',
-            'idempotency_key' => (string) Str::uuid(),
+            'idempotency_key' => (string) Str::uuid(), 'proof_path' => 'proofs/m.jpg',
         ]);
 
         Livewire::test(ListInvoices::class)

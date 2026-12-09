@@ -25,18 +25,24 @@ class PendingApprovals extends TableWidget
 
     protected ?string $pollingInterval = '20s';
 
+    /** Open invoices an admin can act on: manual ones only once proof is in. */
+    private static function actionable(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Invoice::query()
+            ->whereIn('status', ['pending', 'pending_review'])
+            ->where(fn ($q) => $q->where('provider', '!=', 'manual')->orWhereNotNull('proof_path'));
+    }
+
     public static function canView(): bool
     {
-        return Invoice::whereIn('status', ['pending', 'pending_review'])->exists();
+        return self::actionable()->exists();
     }
 
     public function table(Table $table): Table
     {
         return $table
             ->query(
-                Invoice::query()
-                    ->whereIn('status', ['pending', 'pending_review'])
-                    ->latest()
+                self::actionable()->latest()
             )
             ->columns([
                 // OTP customers often have no name: fall back to email / phone.

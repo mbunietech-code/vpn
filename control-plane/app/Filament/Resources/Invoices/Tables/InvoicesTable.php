@@ -97,7 +97,9 @@ class InvoicesTable
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
                         ->requiresConfirmation()
-                        ->visible(fn (Invoice $r) => in_array($r->status, ['pending', 'pending_review'], true))
+                        // A manual payment needs the customer's proof first.
+                        ->visible(fn (Invoice $r) => in_array($r->status, ['pending', 'pending_review'], true)
+                            && ($r->provider !== 'manual' || $r->proof_path))
                         ->schema([
                             Textarea::make('note')->label('Note (optional)')->rows(2),
                         ])

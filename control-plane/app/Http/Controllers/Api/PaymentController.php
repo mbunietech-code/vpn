@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 /**
  * v1 manual payment flow:
  *   1. GET  /api/payment-methods          → QR codes + instructions
- *   2. POST /api/checkout {provider:manual}→ creates a pending_review invoice
+ *   2. POST /api/checkout {provider:manual}→ creates a 'pending' invoice (waiting for proof)
  *   3. POST /api/invoices/{id}/proof       → user uploads payment screenshot
  *   4. admin approves in the panel         → ProvisionSubscriptionJob runs
  */
@@ -61,17 +61,37 @@ class PaymentController extends Controller
         $plan = Plan::where('code', $data['plan'])->where('is_active', true)->where('is_trial', false)->firstOrFail();
         $method = isset($data['method_id']) ? PaymentMethod::find($data['method_id']) : null;
 
-        $invoice = Invoice::create([
-            'user_id' => $request->user()->id,
-            'plan_code' => $plan->code,
-            'provider' => 'manual',
-            'payment_method' => $method?->label,
-            'currency' => $data['currency'],
-            'amount_cents' => $plan->priceCents($data['currency']),
-            'status' => 'pending_review',
-            'idempotency_key' => (string) Str::uuid(),
-            'expires_at' => now()->addDays(2),
-        ]);
+        // Pressing "pay" again must not stack invoices: reuse the one still
+        // open for this plan, so a customer can never have two to be approved.
+        $invoice = Invoice::where('user_id', $request->user()->id)
+            ->where('provider', 'manual')
+            ->where('plan_code', $plan->code)
+            ->where('currency', $data['currency'])
+            ->whereIn('status', ['pending', 'pending_review'])
+            ->where('expires_at', '>', now())
+            ->latest()->first();
+
+        if ($invoice) {
+            $invoice->update([
+                'payment_method' => $method?->label ?? $invoice->payment_method,
+                'amount_cents' => $plan->priceCents($data['currency']),
+                'expires_at' => now()->addDays(2),
+            ]);
+        } else {
+            // 'pending' = waiting for the customer's proof; it becomes
+            // 'pending_review' only when the screenshot is uploaded.
+            $invoice = Invoice::create([
+                'user_id' => $request->user()->id,
+                'plan_code' => $plan->code,
+                'provider' => 'manual',
+                'payment_method' => $method?->label,
+                'currency' => $data['currency'],
+                'amount_cents' => $plan->priceCents($data['currency']),
+                'status' => 'pending',
+                'idempotency_key' => (string) Str::uuid(),
+                'expires_at' => now()->addDays(2),
+            ]);
+        }
 
         return response()->json([
             'invoice_id' => $invoice->id,
