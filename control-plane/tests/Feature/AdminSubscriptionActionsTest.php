@@ -81,7 +81,8 @@ class AdminSubscriptionActionsTest extends TestCase
         $this->assertSame(0, $sub->peers()->where('status', 'active')->count());
         $this->assertGreaterThan($version, $this->node->fresh()->peer_version, 'node must re-sync');
 
-        Livewire::test(ListSubscriptions::class)->callTableAction('restore', $sub);
+        // A suspended customer sits in the Expired section, so restore from there.
+        Livewire::withQueryParams(['tab' => 'ended'])->test(ListSubscriptions::class)->callTableAction('restore', $sub);
         $sub->refresh();
         $this->assertSame('active', $sub->status);
         $this->assertSame(3, $sub->peers()->where('status', 'active')->count());

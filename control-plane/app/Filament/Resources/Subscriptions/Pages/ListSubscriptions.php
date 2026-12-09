@@ -35,7 +35,7 @@ class ListSubscriptions extends ListRecords
                 ->badge($expiring(\App\Models\Subscription::query())->count() ?: null)
                 ->badgeColor('warning')
                 ->modifyQueryUsing($expiring),
-            'ended' => Tab::make('Expired / suspended')
+            'ended' => Tab::make('Expired')
                 ->icon(Heroicon::OutlinedPauseCircle)
                 ->modifyQueryUsing(fn (Builder $query) => $query->where(fn ($w) => $w->whereIn('status', ['expired', 'suspended'])
                     ->orWhere(fn ($x) => $x->where('status', 'active')->where('expires_at', '<=', now())))),
@@ -43,9 +43,10 @@ class ListSubscriptions extends ListRecords
         ];
     }
 
+    /** Opens on live customers; expired ones have their own sidebar entry. */
     public function getDefaultActiveTab(): string|int|null
     {
-        return 'all';
+        return 'active';
     }
 
     protected function getHeaderActions(): array

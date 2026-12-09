@@ -35,7 +35,9 @@ class ListInvoices extends ListRecords
             'failed' => Tab::make('Failed / refunded')
                 ->icon(Heroicon::OutlinedXCircle)
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', ['failed', 'refunded'])),
-            'all' => Tab::make('All')->icon(Heroicon::OutlinedListBullet),
+            // Rejected duplicates stay out of the everyday list (see "Failed / refunded").
+            'all' => Tab::make('All')->icon(Heroicon::OutlinedListBullet)
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereNotIn('status', ['failed', 'refunded'])),
         ];
     }
 
