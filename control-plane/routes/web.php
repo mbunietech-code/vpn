@@ -43,9 +43,11 @@ Route::prefix('vip')->controller(VipController::class)->group(function () {
     Route::get('{event:slug}/qr.svg', 'eventQr')->name('vip.event.qr');
 });
 
-// Payment-proof image — admins only
+// Payment-proof image — admins, and payment agents
 Route::get('/admin/invoice/{invoice}/proof', function (Invoice $invoice) {
-    abort_unless(auth()->user()?->is_admin && $invoice->proof_path, 403);
+    $user = auth()->user();
+    $agent = $user?->is_agent && ($user->status ?? 'active') === 'active';
+    abort_unless(($user?->is_admin || $agent) && $invoice->proof_path, 403);
 
     return response()->file(storage_path('app/private/'.$invoice->proof_path));
 })->middleware('auth')->name('admin.invoice.proof');

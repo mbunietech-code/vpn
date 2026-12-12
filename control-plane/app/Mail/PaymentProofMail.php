@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Envelope;
 /** To the admins: a customer uploaded a payment screenshot to review. */
 class PaymentProofMail extends Mailable
 {
-    public function __construct(public Invoice $invoice) {}
+    public function __construct(public Invoice $invoice, public ?string $agentUrl = null) {}
 
     public function envelope(): Envelope
     {
@@ -22,7 +22,7 @@ class PaymentProofMail extends Mailable
         return new Content(markdown: 'mail.payment-proof', with: [
             'amount' => $this->amount(),
             'customer' => $this->customer(),
-            'reviewUrl' => rtrim((string) config('services.eduhub.url', 'https://mbuniehub.com'), '/').'/admin/vpn/payments',
+            'reviewUrl' => $this->agentUrl ?? rtrim((string) config('services.eduhub.url', 'https://mbuniehub.com'), '/').'/admin/vpn/payments',
         ]);
     }
 

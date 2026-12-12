@@ -65,38 +65,44 @@ class PendingApprovals extends TableWidget
                     ->color(fn ($state) => $state ? 'success' : 'gray'),
                 TextColumn::make('created_at')->label('Time')->since()->visibleFrom('md'),
             ])
-            ->recordActions([
-                Action::make('proof')
-                    ->label('View proof')
-                    ->icon('heroicon-m-photo')
-                    ->color('gray')
-                    ->visible(fn (Invoice $r) => (bool) $r->proof_path)
-                    ->modalContent(fn (Invoice $r) => view('filament.invoice-proof', [
-                        'url' => route('admin.invoice.proof', $r),
-                        'note' => $r->meta['user_note'] ?? null,
-                    ]))
-                    ->modalSubmitAction(false),
-
-                Action::make('approve')
-                    ->label('Approve')
-                    ->icon('heroicon-m-check-circle')
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->action(function (Invoice $r) {
-                        app(ManualPaymentService::class)->approve($r, 'admin:' . auth()->id());
-                        Notification::make()->success()->title('Subscription activated')->send();
-                    }),
-
-                Action::make('reject')
-                    ->label('Reject')
-                    ->icon('heroicon-m-x-circle')
-                    ->color('danger')
-                    ->form([Textarea::make('reason')->label('Reason')->required()])
-                    ->action(function (Invoice $r, array $data) {
-                        app(ManualPaymentService::class)->reject($r, 'admin:' . auth()->id(), $data['reason']);
-                        Notification::make()->warning()->title('Rejected')->send();
-                    }),
-            ])
+            ->recordActions($this->rowActions())
             ->paginated(false);
+    }
+
+    /** What can be done with a waiting payment. Agents get a shorter list. */
+    protected function rowActions(): array
+    {
+        return [
+            Action::make('proof')
+                ->label('View proof')
+                ->icon('heroicon-m-photo')
+                ->color('gray')
+                ->visible(fn (Invoice $r) => (bool) $r->proof_path)
+                ->modalContent(fn (Invoice $r) => view('filament.invoice-proof', [
+                    'url' => route('admin.invoice.proof', $r),
+                    'note' => $r->meta['user_note'] ?? null,
+                ]))
+                ->modalSubmitAction(false),
+
+            Action::make('approve')
+                ->label('Approve')
+                ->icon('heroicon-m-check-circle')
+                ->color('success')
+                ->requiresConfirmation()
+                ->action(function (Invoice $r) {
+                    app(ManualPaymentService::class)->approve($r, 'admin:' . auth()->id());
+                    Notification::make()->success()->title('Subscription activated')->send();
+                }),
+
+            Action::make('reject')
+                ->label('Reject')
+                ->icon('heroicon-m-x-circle')
+                ->color('danger')
+                ->form([Textarea::make('reason')->label('Reason')->required()])
+                ->action(function (Invoice $r, array $data) {
+                    app(ManualPaymentService::class)->reject($r, 'admin:' . auth()->id(), $data['reason']);
+                    Notification::make()->warning()->title('Rejected')->send();
+                }),
+        ];
     }
 }

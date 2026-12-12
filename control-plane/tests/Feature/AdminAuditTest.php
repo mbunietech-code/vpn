@@ -139,7 +139,7 @@ class AdminAuditTest extends TestCase
         $otp = User::create(['phone' => '+255711222333', 'password' => 'x']);
         Invoice::create([
             'user_id' => $otp->id, 'plan_code' => 'm3', 'provider' => 'manual', 'currency' => 'cny',
-            'amount_cents' => 6000, 'status' => 'pending_review', 'idempotency_key' => 'otp-1', 'expires_at' => now()->addDay(),
+            'amount_cents' => 6000, 'status' => 'pending_review', 'idempotency_key' => 'otp-1', 'expires_at' => now()->addDay(), 'proof_path' => 'proofs/otp.jpg',
         ]);
         $this->sub->update(['expires_at' => now()->addDays(2)]);
 

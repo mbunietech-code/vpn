@@ -28,6 +28,7 @@ class User extends Authenticatable implements FilamentUser
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'is_agent' => 'boolean',
             'eduhub_user_id' => 'integer',
             'trial_started_at' => 'datetime',
         ];
@@ -48,8 +49,12 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        // A suspended or banned admin is locked out of the panel too.
-        return $this->is_admin === true && in_array($this->status ?? 'active', ['active'], true);
+        // A suspended or banned account is locked out of both panels.
+        $allowed = $panel->getId() === 'agent'
+            ? ($this->is_agent === true || $this->is_admin === true)
+            : $this->is_admin === true;
+
+        return $allowed && ($this->status ?? 'active') === 'active';
     }
 
     /** @return HasMany<Subscription> */
