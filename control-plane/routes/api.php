@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminAppController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\DevController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PlanController;
 use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\DownloadController;
+use App\Http\Middleware\EnsureAdminApp;
 use App\Http\Middleware\RejectRevokedDevice;
 use App\Http\Middleware\VerifyPartnerSignature;
 use Illuminate\Support\Facades\App;
@@ -104,3 +106,34 @@ Route::prefix('partner')
             Route::put('plans/{plan}', 'updatePlan')->whereNumber('plan');
         });
     });
+
+/*
+|--------------------------------------------------------------------------
+| Mbunie Admin phone app  (admin email + password, token ability "admin")
+|--------------------------------------------------------------------------
+*/
+Route::prefix('admin')->group(function () {
+    Route::post('login', [AdminAppController::class, 'login'])->middleware('throttle:5,1,admin-app-login');
+
+    Route::middleware(['auth:sanctum', EnsureAdminApp::class, 'throttle:240,1,admin-app'])->group(function () {
+        Route::get('stats', [PartnerController::class, 'stats']);
+        Route::controller(AdminAppController::class)->group(function () {
+            Route::post('logout', 'logout');
+            Route::get('customers', 'customers');
+            Route::get('customers/{user}', 'customer')->whereNumber('user');
+            Route::post('customers/{user}/status', 'setCustomerStatus')->whereNumber('user');
+            Route::post('customers/{user}/grant', 'grant')->whereNumber('user');
+            Route::post('subscriptions/{subscription}/extend', 'extend')->whereNumber('subscription');
+            Route::post('subscriptions/{subscription}/suspend', 'suspend')->whereNumber('subscription');
+            Route::post('subscriptions/{subscription}/restore', 'restore')->whereNumber('subscription');
+            Route::get('devices', 'devices');
+            Route::post('devices/{device}/remove', 'removeDevice')->whereNumber('device');
+            Route::post('devices/{device}/allow', 'allowDevice')->whereNumber('device');
+            Route::get('invoices', 'invoices');
+            Route::get('invoices/{invoice}/proof', 'proof')->whereNumber('invoice');
+            Route::post('invoices/{invoice}/approve', 'approve')->whereNumber('invoice');
+            Route::post('invoices/{invoice}/reject', 'reject')->whereNumber('invoice');
+            Route::get('plans', 'plans');
+        });
+    });
+});

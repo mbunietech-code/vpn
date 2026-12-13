@@ -273,7 +273,7 @@ class PartnerAdminController extends Controller
 
     // ---- shapes --------------------------------------------------------
 
-    private function actor(array $data): string
+    protected function actor(array $data): string
     {
         return 'eduhub:'.$data['actor'];
     }
