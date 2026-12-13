@@ -5,6 +5,7 @@ import 'customers.dart';
 import 'devices.dart';
 import 'home.dart';
 import 'payments.dart';
+import '../i18n.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key, required this.api, required this.onSignedOut});
@@ -36,23 +37,23 @@ class _ShellState extends State<Shell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: _go,
-        destinations: const [
+        destinations: [
           NavigationDestination(
               icon: Icon(Icons.dashboard_outlined),
               selectedIcon: Icon(Icons.dashboard),
-              label: 'Nyumbani'),
+              label: t('Nyumbani', 'Home')),
           NavigationDestination(
               icon: Icon(Icons.people_outline),
               selectedIcon: Icon(Icons.people),
-              label: 'Watu'),
+              label: t('Watu', 'People')),
           NavigationDestination(
               icon: Icon(Icons.phonelink_outlined),
               selectedIcon: Icon(Icons.phonelink),
-              label: 'Vifaa'),
+              label: t('Vifaa', 'Devices')),
           NavigationDestination(
               icon: Icon(Icons.payments_outlined),
               selectedIcon: Icon(Icons.payments),
-              label: 'Malipo'),
+              label: t('Malipo', 'Payments')),
         ],
       ),
     );

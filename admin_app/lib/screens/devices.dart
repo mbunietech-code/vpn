@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../i18n.dart';
 
 class DevicesScreen extends StatefulWidget {
   const DevicesScreen({super.key, required this.api});
@@ -13,11 +14,11 @@ class DevicesScreen extends StatefulWidget {
 }
 
 class _DevicesScreenState extends State<DevicesScreen> {
-  static const _filters = {
+  static Map<String, String> get _filters => {
     'online': 'Online',
-    'all': 'Vyote',
-    'errors': 'Vyenye shida',
-    'removed': 'Vilivyoondolewa',
+    'all': t('Vyote', 'All'),
+    'errors': t('Vyenye shida', 'With problems'),
+    'removed': t('Vilivyoondolewa', 'Removed'),
   };
 
   final _list = GlobalKey<ReloadState<Map<String, dynamic>>>();
@@ -26,7 +27,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Vifaa')),
+        appBar: AppBar(title: Text(t('Vifaa', 'Devices'))),
         body: Column(children: [
           SizedBox(
             height: 46,
@@ -60,7 +61,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
                 return [
                   if (devices.isEmpty)
-                    const Empty(Icons.phonelink_off, 'Hakuna kifaa hapa'),
+                    Empty(Icons.phonelink_off, t('Hakuna kifaa hapa', 'No device here')),
                   for (final d in devices)
                     DeviceCard(
                         api: widget.api,
@@ -98,7 +99,7 @@ class DeviceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final removed = device['state'] == 'removed';
-    final name = '${device['model'] ?? device['platform'] ?? 'Kifaa'}';
+    final name = '${device['model'] ?? device['platform'] ?? t('Kifaa', 'Device')}';
 
     return Card(
       child: Padding(
@@ -134,7 +135,7 @@ class DeviceCard extends StatelessWidget {
             ]),
           ),
           IconButton(
-            tooltip: removed ? 'Kiruhusu' : 'Kiondoe',
+            tooltip: removed ? t('Kiruhusu', 'Allow') : t('Kiondoe', 'Remove'),
             icon: Icon(removed ? Icons.undo : Icons.person_remove_alt_1,
                 color: removed ? kGood : kBad),
             onPressed: () => removed ? _allow(context) : _remove(context),
@@ -146,25 +147,25 @@ class DeviceCard extends StatelessWidget {
 
   Future<void> _remove(BuildContext context) async {
     final yes = await confirm(context,
-        title: 'Kiondoe kifaa hiki?',
+        title: t('Kiondoe kifaa hiki?', 'Remove this device?'),
         body:
-            'Kinakatwa VPN. Mteja atatolewa kwenye vifaa vyake VYOTE na anatakiwa kuingia tena; kifaa hiki hakitaweza.',
-        action: 'Kiondoe',
+            t('Kinakatwa VPN. Mteja atatolewa kwenye vifaa vyake VYOTE na anatakiwa kuingia tena; kifaa hiki hakitaweza.', 'It loses the VPN. The customer is signed out of ALL their devices and must sign in again; this device cannot.'),
+        action: t('Kiondoe', 'Remove'),
         danger: true);
     if (!yes || !context.mounted) return;
     await run(context, () => api.post('devices/${device['id']}/remove'),
-        'Kifaa kimeondolewa');
+        t('Kifaa kimeondolewa', 'Device removed'));
     reload();
   }
 
   Future<void> _allow(BuildContext context) async {
     final yes = await confirm(context,
-        title: 'Kiruhusu tena?',
-        body: 'Kifaa hiki kitaweza kuingia tena.',
-        action: 'Ruhusu');
+        title: t('Kiruhusu tena?', 'Allow it again?'),
+        body: t('Kifaa hiki kitaweza kuingia tena.', 'This device can sign in again.'),
+        action: t('Ruhusu', 'Allow'));
     if (!yes || !context.mounted) return;
     await run(context, () => api.post('devices/${device['id']}/allow'),
-        'Kifaa kimeruhusiwa');
+        t('Kifaa kimeruhusiwa', 'Device allowed'));
     reload();
   }
 }

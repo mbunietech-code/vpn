@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'theme.dart';
+import 'i18n.dart';
 
 /// Loads something, shows it, and reloads on pull-down or [ReloadState.reload].
 class Loader<T> extends StatefulWidget {
@@ -67,7 +68,7 @@ class ReloadState<T> extends State<Loader<T>> {
               if (_error != null)
                 Empty(Icons.cloud_off_rounded, _error!,
                     action: TextButton(
-                        onPressed: reload, child: const Text('Jaribu tena'))),
+                        onPressed: reload, child: Text(t('Jaribu tena', 'Try again')))),
               if (data != null) ...widget.builder(context, data, reload),
             ],
           ),
@@ -115,16 +116,16 @@ class Pill extends StatelessWidget {
 }
 
 Pill statusPill(String status) => switch (status) {
-      'active' => const Pill('Anatumia', kGood),
+      'active' => Pill(t('Anatumia', 'Active'), kGood),
       'online' => const Pill('Online', kGood),
-      'paid' => const Pill('Imelipwa', kGood),
-      'pending_review' => const Pill('Inasubiri', kWarn),
-      'pending' => const Pill('Haina proof', kMuted),
-      'expired' => const Pill('Imeisha', kWarn),
-      'suspended' => const Pill('Amezuiwa', kBad),
-      'removed' => const Pill('Kimeondolewa', kBad),
-      'failed' => const Pill('Imekataliwa', kBad),
-      'offline' => const Pill('Offline', kMuted),
+      'paid' => Pill(t('Imelipwa', 'Paid'), kGood),
+      'pending_review' => Pill(t('Inasubiri', 'Waiting'), kWarn),
+      'pending' => Pill(t('Haina proof', 'No proof'), kMuted),
+      'expired' => Pill(t('Imeisha', 'Expired'), kWarn),
+      'suspended' => Pill(t('Amezuiwa', 'Blocked'), kBad),
+      'removed' => Pill(t('Kimeondolewa', 'Removed'), kBad),
+      'failed' => Pill(t('Imekataliwa', 'Rejected'), kBad),
+      'offline' => Pill('Offline', kMuted),
       _ => Pill(status, kMuted),
     };
 
@@ -134,9 +135,9 @@ class Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
+        padding: EdgeInsets.fromLTRB(4, 18, 4, 10),
         child: Text(title.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
                 color: kMuted,
                 fontSize: 12,
                 letterSpacing: 1.2,
@@ -154,15 +155,15 @@ class Pages extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final last = (meta?['last_page'] as num?)?.toInt() ?? 1;
-    if (last <= 1) return const SizedBox.shrink();
+    if (last <= 1) return SizedBox.shrink();
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       IconButton(
           onPressed: page > 1 ? () => onTurn(page - 1) : null,
-          icon: const Icon(Icons.chevron_left)),
+          icon: Icon(Icons.chevron_left)),
       Text('$page / $last'),
       IconButton(
           onPressed: page < last ? () => onTurn(page + 1) : null,
-          icon: const Icon(Icons.chevron_right)),
+          icon: Icon(Icons.chevron_right)),
     ]);
   }
 }
@@ -180,24 +181,25 @@ String money(Map invoice) {
 
 /// "12 Des 2026, 14:05" in the phone's own time.
 String when(Object? iso) {
-  final t = DateTime.tryParse('${iso ?? ''}')?.toLocal();
-  if (t == null) return '—';
-  const months = [
-    'Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Ago', 'Sep', 'Okt', 'Nov', 'Des'
-  ];
+  final at = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+  if (at == null) return '—';
+  final months = english.value
+      ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+         'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      : ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun',
+         'Jul', 'Ago', 'Sep', 'Okt', 'Nov', 'Des'];
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${t.day} ${months[t.month - 1]} ${t.year}, ${two(t.hour)}:${two(t.minute)}';
+  return '${at.day} ${months[at.month - 1]} ${at.year}, ${two(at.hour)}:${two(at.minute)}';
 }
 
 String ago(Object? iso) {
-  final t = DateTime.tryParse('${iso ?? ''}');
-  if (t == null) return 'hajawahi';
-  final d = DateTime.now().difference(t);
-  if (d.inMinutes < 2) return 'sasa hivi';
-  if (d.inHours < 1) return 'dakika ${d.inMinutes} zilizopita';
-  if (d.inDays < 1) return 'saa ${d.inHours} zilizopita';
-  return 'siku ${d.inDays} zilizopita';
+  final at = DateTime.tryParse('${iso ?? ''}');
+  if (at == null) return t('hajawahi', 'never');
+  final d = DateTime.now().difference(at);
+  if (d.inMinutes < 2) return t('sasa hivi', 'just now');
+  if (d.inHours < 1) return t('dakika ${d.inMinutes} zilizopita', '${d.inMinutes} min ago');
+  if (d.inDays < 1) return t('saa ${d.inHours} zilizopita', '${d.inHours} h ago');
+  return t('siku ${d.inDays} zilizopita', '${d.inDays} d ago');
 }
 
 Future<bool> confirm(BuildContext context,
@@ -214,7 +216,7 @@ Future<bool> confirm(BuildContext context,
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Ghairi')),
+            child: Text(t('Ghairi', 'Cancel'))),
         FilledButton(
             style: danger
                 ? FilledButton.styleFrom(

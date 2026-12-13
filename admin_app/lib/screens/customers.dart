@@ -6,6 +6,7 @@ import '../api.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'customer.dart';
+import '../i18n.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key, required this.api});
@@ -38,15 +39,15 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Watu')),
+        appBar: AppBar(title: Text(t('Watu', 'People'))),
         body: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
             child: TextField(
               onChanged: _search,
               autocorrect: false,
-              decoration: const InputDecoration(
-                  hintText: 'Tafuta kwa email, simu au jina',
+              decoration: InputDecoration(
+                  hintText: t('Tafuta kwa email, simu au jina', 'Search by email, phone or name'),
                   prefixIcon: Icon(Icons.search)),
             ),
           ),
@@ -60,7 +61,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
                 return [
                   if (people.isEmpty)
-                    const Empty(Icons.person_search, 'Hakuna mtu aliyepatikana'),
+                    Empty(Icons.person_search, t('Hakuna mtu aliyepatikana', 'Nobody found')),
                   for (final p in people) _tile(context, p as Map, reload),
                   Pages(
                       page: _page,
@@ -98,8 +99,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
         ),
         title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(sub == null
-            ? 'Hana mpango'
-            : '${sub['plan']} • hadi ${when(sub['expires_at'])}'),
+            ? t('Hana mpango', 'No plan')
+            : t('${sub['plan']} • hadi ${when(sub['expires_at'])}', '${sub['plan']} • until ${when(sub['expires_at'])}')),
         trailing: blocked
             ? statusPill('suspended')
             : sub == null

@@ -5,6 +5,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'devices.dart';
 import 'payments.dart';
+import '../i18n.dart';
 
 class CustomerScreen extends StatelessWidget {
   const CustomerScreen(
@@ -42,7 +43,7 @@ class CustomerScreen extends StatelessWidget {
                               style: const TextStyle(
                                   fontSize: 20, fontWeight: FontWeight.w800)),
                         ),
-                        Pill(blocked ? 'Amezuiwa' : 'Anaruhusiwa',
+                        Pill(blocked ? t('Amezuiwa', 'Blocked') : t('Anaruhusiwa', 'Allowed'),
                             blocked ? kBad : kGood),
                       ]),
                       const SizedBox(height: 4),
@@ -51,7 +52,7 @@ class CustomerScreen extends StatelessWidget {
                               .where((v) => v != null)
                               .join(' • '),
                           style: const TextStyle(color: kMuted)),
-                      Text('Alijiunga ${when(c['created_at'])}',
+                      Text(t('Alijiunga ${when(c['created_at'])}', 'Joined ${when(c['created_at'])}'),
                           style:
                               const TextStyle(color: kMuted, fontSize: 12)),
                       const SizedBox(height: 14),
@@ -60,7 +61,7 @@ class CustomerScreen extends StatelessWidget {
                           style: FilledButton.styleFrom(
                               backgroundColor: kGood, foregroundColor: kInk),
                           icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('Mruhusu tena'),
+                          label: Text(t('Mruhusu tena', 'Allow again')),
                           onPressed: () => _status(context, 'active', reload),
                         )
                       else
@@ -68,32 +69,32 @@ class CustomerScreen extends StatelessWidget {
                           style: FilledButton.styleFrom(
                               backgroundColor: kBad, foregroundColor: kInk),
                           icon: const Icon(Icons.block),
-                          label: const Text('Mkate (zuia)'),
+                          label: Text(t('Mkate (zuia)', 'Block')),
                           onPressed: () =>
                               _status(context, 'suspended', reload),
                         ),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.card_giftcard),
-                        label: const Text('Mpe mpango bila malipo'),
+                        label: Text(t('Mpe mpango bila malipo', 'Give a free plan')),
                         onPressed: () => _grant(context, reload),
                       ),
                     ],
                   ),
                 ),
               ),
-              const Section('Mipango'),
+              Section(t('Mipango', 'Plans')),
               if (subs.isEmpty)
-                const Empty(Icons.inbox_outlined, 'Hana mpango wowote'),
+                Empty(Icons.inbox_outlined, t('Hana mpango wowote', 'No plan at all')),
               for (final s in subs) _sub(context, s as Map, reload),
-              const Section('Vifaa'),
+              Section(t('Vifaa', 'Devices')),
               if (devices.isEmpty)
-                const Empty(Icons.phonelink_off, 'Hakuna kifaa'),
+                Empty(Icons.phonelink_off, t('Hakuna kifaa', 'No device')),
               for (final d in devices)
                 DeviceCard(api: api, device: d as Map, reload: reload),
-              const Section('Malipo'),
+              Section(t('Malipo', 'Payments')),
               if (invoices.isEmpty)
-                const Empty(Icons.receipt_long_outlined, 'Hakuna malipo'),
+                Empty(Icons.receipt_long_outlined, t('Hakuna malipo', 'No payments')),
               for (final i in invoices)
                 InvoiceCard(api: api, invoice: i as Map, reload: reload),
             ];
@@ -105,17 +106,17 @@ class CustomerScreen extends StatelessWidget {
       BuildContext context, String status, VoidCallback reload) async {
     final block = status == 'suspended';
     final yes = await confirm(context,
-        title: block ? 'Mkate mtu huyu?' : 'Mruhusu tena?',
+        title: block ? t('Mkate mtu huyu?', 'Block this person?') : t('Mruhusu tena?', 'Allow again?'),
         body: block
-            ? '$title\n\nVPN yake inakatika ndani ya sekunde chache na anatolewa kwenye app. Unaweza kumruhusu tena baadaye.'
-            : '$title\n\nMipango yake yenye muda itaanza kufanya kazi tena.',
-        action: block ? 'Mkate' : 'Mruhusu',
+            ? t('$title\n\nVPN yake inakatika ndani ya sekunde chache na anatolewa kwenye app. Unaweza kumruhusu tena baadaye.', '$title\n\nTheir VPN stops within seconds and they are signed out of the app. You can allow them again later.')
+            : t('$title\n\nMipango yake yenye muda itaanza kufanya kazi tena.', '$title\n\nPlans that still have time start working again.'),
+        action: block ? t('Mkate', 'Block') : t('Mruhusu', 'Allow'),
         danger: block);
     if (!yes || !context.mounted) return;
     await run(
         context,
         () => api.post('customers/$id/status', {'status': status}),
-        block ? 'Amekatwa' : 'Ameruhusiwa');
+        block ? t('Amekatwa', 'Blocked') : t('Ameruhusiwa', 'Allowed'));
     reload();
   }
 
@@ -134,32 +135,32 @@ class CustomerScreen extends StatelessWidget {
           ]),
           const SizedBox(height: 4),
           Text(
-              'Inaisha ${when(s['expires_at'])}\nVifaa ${s['devices']} kati ya ${s['max_devices']}',
+              t('Inaisha ${when(s['expires_at'])}\nVifaa ${s['devices']} kati ya ${s['max_devices']}', 'Ends ${when(s['expires_at'])}\n${s['devices']} of ${s['max_devices']} devices'),
               style: const TextStyle(color: kMuted)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
               icon: const Icon(Icons.more_time),
-              label: const Text('Ongeza siku'),
+              label: Text(t('Ongeza siku', 'Add days')),
               onPressed: () => _extend(context, s, reload),
             ),
             OutlinedButton.icon(
               icon: Icon(suspended ? Icons.play_arrow : Icons.pause),
-              label: Text(suspended ? 'Ruhusu' : 'Simamisha'),
+              label: Text(suspended ? t('Ruhusu', 'Allow') : t('Simamisha', 'Pause')),
               onPressed: () async {
                 final yes = await confirm(context,
-                    title: suspended ? 'Ruhusu mpango?' : 'Simamisha mpango?',
+                    title: suspended ? t('Ruhusu mpango?', 'Allow this plan?') : t('Simamisha mpango?', 'Pause this plan?'),
                     body: suspended
-                        ? 'VPN itarudi kama bado una muda.'
-                        : 'VPN ya mpango huu inakatika sasa.',
-                    action: suspended ? 'Ruhusu' : 'Simamisha',
+                        ? t('VPN itarudi kama bado una muda.', 'The VPN comes back if there is time left.')
+                        : t('VPN ya mpango huu inakatika sasa.', 'The VPN of this plan stops now.'),
+                    action: suspended ? t('Ruhusu', 'Allow') : t('Simamisha', 'Pause'),
                     danger: !suspended);
                 if (!yes || !context.mounted) return;
                 await run(
                     context,
                     () => api.post(
                         'subscriptions/${s['id']}/${suspended ? 'restore' : 'suspend'}'),
-                    suspended ? 'Umeruhusiwa' : 'Umesimamishwa');
+                    suspended ? t('Umeruhusiwa', 'Allowed') : t('Umesimamishwa', 'Paused'));
                 reload();
               },
             ),
@@ -178,26 +179,26 @@ class CustomerScreen extends StatelessWidget {
       isScrollControlled: true,
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          const Text('Ongeza siku ngapi?',
+          Text(t('Ongeza siku ngapi?', 'Add how many days?'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           for (final d in [1, 3, 7, 30, 90])
             ListTile(
-                title: Text('Siku $d', textAlign: TextAlign.center),
+                title: Text(t('Siku $d', '$d days'), textAlign: TextAlign.center),
                 onTap: () => Navigator.pop(c, d)),
         ]),
       ),
     );
     if (days == null || !context.mounted) return;
     final yes = await confirm(context,
-        title: 'Ongeza siku $days?',
-        body: 'Mpango ${s['plan']} wa $title.',
-        action: 'Ongeza');
+        title: t('Ongeza siku $days?', 'Add $days days?'),
+        body: t('Mpango ${s['plan']} wa $title.', 'Plan ${s['plan']} of $title.'),
+        action: t('Ongeza', 'Add'));
     if (!yes || !context.mounted) return;
     await run(
         context,
         () => api.post('subscriptions/${s['id']}/extend', {'days': days}),
-        'Siku $days zimeongezwa');
+        t('Siku $days zimeongezwa', '$days days added'));
     reload();
   }
 
@@ -223,7 +224,7 @@ class CustomerScreen extends StatelessWidget {
             ListTile(
               title: Text('${p['name']} (${p['code']})'),
               subtitle:
-                  Text('Siku ${p['days']} • vifaa ${p['max_devices']}'),
+                  Text(t('Siku ${p['days']} • vifaa ${p['max_devices']}', '${p['days']} days • ${p['max_devices']} devices')),
               onTap: () => Navigator.pop(c, p as Map),
             ),
         ]),
@@ -231,14 +232,14 @@ class CustomerScreen extends StatelessWidget {
     );
     if (plan == null || !context.mounted) return;
     final yes = await confirm(context,
-        title: 'Mpe ${plan['name']} bure?',
-        body: '$title atapata siku ${plan['days']} bila kulipa.',
-        action: 'Mpe');
+        title: t('Mpe ${plan['name']} bure?', 'Give ${plan['name']} for free?'),
+        body: t('$title atapata siku ${plan['days']} bila kulipa.', '$title gets ${plan['days']} days without paying.'),
+        action: t('Mpe', 'Give'));
     if (!yes || !context.mounted) return;
     await run(
         context,
         () => api.post('customers/$id/grant', {'plan_code': plan['code']}),
-        'Amepewa mpango');
+        t('Amepewa mpango', 'Plan given'));
     reload();
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mbunie_admin/api.dart';
+import 'package:mbunie_admin/i18n.dart';
 import 'package:mbunie_admin/screens/customer.dart';
 import 'package:mbunie_admin/screens/customers.dart';
 import 'package:mbunie_admin/screens/devices.dart';
@@ -81,7 +82,10 @@ void main() {
 
   // A small phone with large text: nothing may overflow.
   for (final entry in screens.entries) {
-    testWidgets('${entry.key} fits a small phone', (tester) async {
+   for (final en in [false, true]) {
+    testWidgets('${entry.key} fits a small phone (${en ? 'English' : 'Swahili'})',
+        (tester) async {
+      english.value = en;
       tester.view.physicalSize = const Size(720, 1500);
       tester.view.devicePixelRatio = 2;
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -99,5 +103,14 @@ void main() {
       }
       expect(tester.takeException(), isNull);
     });
+   }
   }
+
+  test('texts follow the chosen language', () {
+    english.value = false;
+    expect(t('Watu', 'People'), 'Watu');
+    english.value = true;
+    expect(t('Watu', 'People'), 'People');
+    english.value = false;
+  });
 }

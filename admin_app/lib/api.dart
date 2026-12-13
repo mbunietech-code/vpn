@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'i18n.dart';
 
 const _primary = 'https://vpn.mbuniehub.com';
 
@@ -73,7 +74,7 @@ class Api {
         return;
       } catch (_) {}
     }
-    throw ApiError('Server haipatikani. Angalia mtandao wako.');
+    throw ApiError(t('Server haipatikani. Angalia mtandao wako.', 'Cannot reach the server. Check your network.'));
   }
 
   Future<void> login(String email, String password) async {
@@ -112,7 +113,7 @@ class Api {
       try {
         return await send();
       } catch (_) {
-        throw ApiError('Imeshindikana kuwasiliana na server.');
+        throw ApiError(t('Imeshindikana kuwasiliana na server.', 'Could not contact the server.'));
       }
     }
   }
@@ -123,7 +124,7 @@ class Api {
 
   Future<Uint8List> bytes(String path) async {
     final r = await _fetch(path);
-    if (r.statusCode != 200) throw ApiError('Picha haipatikani', r.statusCode);
+    if (r.statusCode != 200) throw ApiError(t('Picha haipatikani', 'Image not available'), r.statusCode);
     return r.bodyBytes;
   }
 
@@ -139,7 +140,7 @@ class Api {
           .timeout(const Duration(seconds: 30));
     } catch (_) {
       throw ApiError(
-          'Jibu halikufika. Vuta chini kuona kama mabadiliko yamefanyika kabla ya kurudia.');
+          t('Jibu halikufika. Vuta chini kuona kama mabadiliko yamefanyika kabla ya kurudia.', 'No answer arrived. Pull down to see whether the change was made before trying again.'));
     }
     return _read(response);
   }
@@ -158,10 +159,10 @@ class Api {
       onSignedOut?.call();
     }
     if (r.statusCode == 429) {
-      throw ApiError('Maombi mengi mno. Subiri dakika moja.', 429);
+      throw ApiError(t('Maombi mengi mno. Subiri dakika moja.', 'Too many requests. Wait a minute.'), 429);
     }
     throw ApiError(
-        data['message']?.toString() ?? 'Hitilafu ya server (${r.statusCode})',
+        data['message']?.toString() ?? t('Hitilafu ya server (${r.statusCode})', 'Server error (${r.statusCode})'),
         r.statusCode);
   }
 }

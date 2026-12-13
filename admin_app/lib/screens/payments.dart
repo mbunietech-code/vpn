@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../i18n.dart';
 
 class PaymentsScreen extends StatefulWidget {
   const PaymentsScreen({super.key, required this.api});
@@ -15,11 +16,11 @@ class PaymentsScreen extends StatefulWidget {
 }
 
 class _PaymentsScreenState extends State<PaymentsScreen> {
-  static const _filters = {
-    'review': 'Yanasubiri',
-    'paid': 'Yamelipwa',
-    'failed': 'Yamekataliwa',
-    'all': 'Yote',
+  static Map<String, String> get _filters => {
+    'review': t('Yanasubiri', 'Waiting'),
+    'paid': t('Yamelipwa', 'Paid'),
+    'failed': t('Yamekataliwa', 'Rejected'),
+    'all': t('Yote', 'All'),
   };
 
   final _list = GlobalKey<ReloadState<Map<String, dynamic>>>();
@@ -28,7 +29,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Malipo')),
+        appBar: AppBar(title: Text(t('Malipo', 'Payments'))),
         body: Column(children: [
           SizedBox(
             height: 46,
@@ -65,8 +66,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                     Empty(
                         Icons.task_alt,
                         _status == 'review'
-                            ? 'Hakuna malipo yanayosubiri'
-                            : 'Hakuna kitu hapa'),
+                            ? t('Hakuna malipo yanayosubiri', 'No payments waiting')
+                            : t('Hakuna kitu hapa', 'Nothing here')),
                   for (final i in invoices)
                     InvoiceCard(
                         api: widget.api, invoice: i as Map, reload: reload),
@@ -143,13 +144,13 @@ class InvoiceCard extends StatelessWidget {
                 style: FilledButton.styleFrom(
                     backgroundColor: kGood, foregroundColor: kInk),
                 icon: const Icon(Icons.check),
-                label: const Text('Ruhusu'),
+                label: Text(t('Ruhusu', 'Approve')),
                 onPressed: () => _approve(context),
               ),
             if (open)
               OutlinedButton.icon(
                 icon: const Icon(Icons.close, color: kBad),
-                label: const Text('Kataa', style: TextStyle(color: kBad)),
+                label: Text(t('Kataa', 'Reject'), style: TextStyle(color: kBad)),
                 onPressed: () => _reject(context),
               ),
           ]),
@@ -160,13 +161,13 @@ class InvoiceCard extends StatelessWidget {
 
   Future<void> _approve(BuildContext context) async {
     final yes = await confirm(context,
-        title: 'Ruhusu malipo haya?',
+        title: t('Ruhusu malipo haya?', 'Approve this payment?'),
         body:
-            '${money(invoice)} • ${invoice['plan']}\n${who(invoice['customer'] as Map?)}\n\nHakikisha umeona proof na pesa imeingia.',
-        action: 'Ruhusu');
+            t('${money(invoice)} • ${invoice['plan']}\n${who(invoice['customer'] as Map?)}\n\nHakikisha umeona proof na pesa imeingia.', '${money(invoice)} • ${invoice['plan']}\n${who(invoice['customer'] as Map?)}\n\nMake sure you saw the proof and the money arrived.'),
+        action: t('Ruhusu', 'Approve'));
     if (!yes || !context.mounted) return;
     await run(context, () => api.post('invoices/${invoice['id']}/approve'),
-        'Malipo yameruhusiwa, VPN imewashwa');
+        t('Malipo yameruhusiwa, VPN imewashwa', 'Payment approved, VPN is on'));
     reload();
   }
 
@@ -176,22 +177,22 @@ class InvoiceCard extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: kPanel,
-        title: const Text('Kataa malipo'),
+        title: Text(t('Kataa malipo', 'Reject payment')),
         content: TextField(
           autofocus: true,
           maxLines: 2,
           maxLength: 300,
           onChanged: (v) => text = v,
-          decoration: const InputDecoration(labelText: 'Sababu'),
+          decoration: InputDecoration(labelText: t('Sababu', 'Reason')),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c), child: const Text('Ghairi')),
+              onPressed: () => Navigator.pop(c), child: Text(t('Ghairi', 'Cancel'))),
           FilledButton(
               onPressed: () {
                 if (text.trim().isNotEmpty) Navigator.pop(c, text.trim());
               },
-              child: const Text('Kataa')),
+              child: Text(t('Kataa', 'Reject'))),
         ],
       ),
     );
@@ -199,7 +200,7 @@ class InvoiceCard extends StatelessWidget {
     await run(
         context,
         () => api.post('invoices/${invoice['id']}/reject', {'reason': reason}),
-        'Malipo yamekataliwa');
+        t('Malipo yamekataliwa', 'Payment rejected'));
     reload();
   }
 }
@@ -219,7 +220,7 @@ class _ProofScreenState extends State<ProofScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Proof ya malipo')),
+        appBar: AppBar(title: Text(t('Proof ya malipo', 'Payment proof'))),
         body: FutureBuilder<Uint8List>(
           future: _image,
           builder: (context, snap) {

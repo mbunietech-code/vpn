@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../i18n.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen(
@@ -20,14 +21,15 @@ class HomeScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Mbunie Admin'),
           actions: [
+            const LangButton(),
             IconButton(
-              tooltip: 'Toka',
+              tooltip: t('Toka', 'Sign out'),
               icon: const Icon(Icons.logout),
               onPressed: () async {
                 if (await confirm(context,
-                    title: 'Toka kwenye app?',
-                    body: 'Utahitaji email na password kuingia tena.',
-                    action: 'Toka')) {
+                    title: t('Toka kwenye app?', 'Sign out of the app?'),
+                    body: t('Utahitaji email na password kuingia tena.', 'You will need the email and password to sign in again.'),
+                    action: t('Toka', 'Sign out'))) {
                   await api.logout();
                   onSignedOut();
                 }
@@ -58,34 +60,34 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Wako online sasa',
+                    Text(t('Wako online sasa', 'Online now'),
                         style: TextStyle(color: Colors.white70)),
                     Text('${online['customers'] ?? 0}',
                         style: const TextStyle(
                             fontSize: 54,
                             height: 1.1,
                             fontWeight: FontWeight.w900)),
-                    Text('watu • vifaa ${online['devices'] ?? 0}',
+                    Text(t('watu • vifaa ${online['devices'] ?? 0}', 'people • ${online['devices'] ?? 0} devices'),
                         style: const TextStyle(color: Colors.white70)),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
               Row(children: [
-                _Stat('Wanaotumia', '${subs['active'] ?? 0}', kGood,
+                _Stat(t('Wanaotumia', 'Active'), '${subs['active'] ?? 0}', kGood,
                     () => go(1)),
                 const SizedBox(width: 10),
-                _Stat('Zinaisha siku 3', '${subs['expiring_3d'] ?? 0}', kWarn,
+                _Stat(t('Zinaisha siku 3', 'Ending in 3 days'), '${subs['expiring_3d'] ?? 0}', kWarn,
                     () => go(1)),
               ]),
               Row(children: [
-                _Stat('Malipo yanasubiri', '$pending',
+                _Stat(t('Malipo yanasubiri', 'Payments waiting'), '$pending',
                     pending > 0 ? kBad : kMuted, () => go(3)),
                 const SizedBox(width: 10),
-                _Stat('Waliozuiwa', '${subs['suspended'] ?? 0}', kBad,
+                _Stat(t('Waliozuiwa', 'Blocked'), '${subs['suspended'] ?? 0}', kBad,
                     () => go(1)),
               ]),
-              const Section('Mapato ya mwezi huu'),
+              Section(t('Mapato ya mwezi huu', 'Revenue this month')),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -107,16 +109,16 @@ class HomeScreen extends StatelessWidget {
                                         style: const TextStyle(
                                             fontSize: 20,
                                             fontWeight: FontWeight.w800)),
-                                    Text('malipo ${e.value['count']}',
+                                    Text(t('malipo ${e.value['count']}', '${e.value['count']} payments'),
                                         style: const TextStyle(color: kMuted)),
                                   ]),
                             ),
                         ])
-                      : const Text('Bado hakuna.',
+                      : Text(t('Bado hakuna.', 'Nothing yet.'),
                           style: TextStyle(color: kMuted)),
                 ),
               ),
-              const Section('Servers'),
+              Section('Servers'),
               for (final n in nodes)
                 Card(
                   child: ListTile(
@@ -124,7 +126,7 @@ class HomeScreen extends StatelessWidget {
                         color: n['status'] == 'online' ? kGood : kBad),
                     title: Text('${n['name']}'),
                     subtitle:
-                        Text('Ripoti ya mwisho ${ago(n['last_health_at'])}'),
+                        Text(t('Ripoti ya mwisho ${ago(n['last_health_at'])}', 'Last report ${ago(n['last_health_at'])}')),
                     trailing: Pill('${n['status']}',
                         n['status'] == 'online' ? kGood : kBad),
                   ),

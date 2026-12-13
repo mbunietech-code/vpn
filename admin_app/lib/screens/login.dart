@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../theme.dart';
+import '../i18n.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.api, required this.onSignedIn});
@@ -58,6 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const Align(
+                          alignment: Alignment.centerRight,
+                          child: LangButton()),
                       Center(
                           child:
                               Image.asset('assets/logo.png', width: 132)),
@@ -67,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(
                               fontSize: 30, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 6),
-                      const Text('Simamia wateja na VPN popote ulipo',
+                      Text(t('Simamia wateja na VPN popote ulipo', 'Manage customers and the VPN from anywhere'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: kMuted)),
                       const SizedBox(height: 32),
@@ -77,8 +81,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         autofillHints: const [AutofillHints.email],
                         autocorrect: false,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                            labelText: 'Email ya admin',
+                        decoration: InputDecoration(
+                            labelText: t('Email ya admin', 'Admin email'),
                             prefixIcon: Icon(Icons.alternate_email)),
                       ),
                       const SizedBox(height: 12),
@@ -112,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 dimension: 20,
                                 child:
                                     CircularProgressIndicator(strokeWidth: 2))
-                            : const Text('Ingia'),
+                            : Text(t('Ingia', 'Sign in')),
                       ),
                     ],
                   ),

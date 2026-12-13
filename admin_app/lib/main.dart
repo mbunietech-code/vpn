@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'i18n.dart';
 import 'screens/login.dart';
 import 'screens/shell.dart';
 import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadLanguage();
   final api = Api();
   try {
     await api.restore();
@@ -31,9 +33,16 @@ class _AdminAppState extends State<AdminApp> {
   void initState() {
     super.initState();
     widget.api.onSignedOut = _changed;
+    english.addListener(_changed);
   }
 
-  /// Signed in or out: drop every open page and show the right home.
+  @override
+  void dispose() {
+    english.removeListener(_changed);
+    super.dispose();
+  }
+
+  /// Signed in or out, or another language: drop every open page and show the right home.
   void _changed() {
     if (!mounted) return;
     _navigator.currentState?.popUntil((r) => r.isFirst);
@@ -46,8 +55,12 @@ class _AdminAppState extends State<AdminApp> {
         debugShowCheckedModeBanner: false,
         theme: adminTheme(),
         navigatorKey: _navigator,
-        home: widget.api.signedIn
-            ? Shell(api: widget.api, onSignedOut: _changed)
-            : LoginScreen(api: widget.api, onSignedIn: _changed),
+        // A new key rebuilds every text in the chosen language.
+        home: KeyedSubtree(
+          key: ValueKey(english.value),
+          child: widget.api.signedIn
+              ? Shell(api: widget.api, onSignedOut: _changed)
+              : LoginScreen(api: widget.api, onSignedIn: _changed),
+        ),
       );
 }
