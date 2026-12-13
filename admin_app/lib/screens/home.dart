@@ -44,7 +44,11 @@ class HomeScreen extends StatelessWidget {
             final pay = data['payments'] as Map? ?? {};
             final online = data['online_now'] as Map? ?? {};
             final nodes = data['nodes'] as List? ?? [];
-            final revenue = pay['revenue_this_month'];
+            // Free trials are zero-amount invoices: not revenue.
+            final month = pay['revenue_this_month'];
+            final revenue = month is Map
+                ? (Map.of(month)..removeWhere((_, v) => ((v as Map)['cents'] ?? 0) == 0))
+                : null;
             final pending = (pay['pending'] as num?) ?? 0;
 
             return [
@@ -91,7 +95,7 @@ class HomeScreen extends StatelessWidget {
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: revenue is Map && revenue.isNotEmpty
+                  child: revenue != null && revenue.isNotEmpty
                       ? Column(children: [
                           for (final e in revenue.entries)
                             SizedBox(
