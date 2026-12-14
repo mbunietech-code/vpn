@@ -12,7 +12,7 @@
   #define AppGuid "{{6E0B7C2A-4F1D-4B8E-9C3A-2D5F8A1B7E44}"
   #define OutputName "Mbunie-VPN-Setup"
 #endif
-#define AppVersion "1.0.26"
+#define AppVersion "1.0.28"
 #define AppExe "mvpn.exe"
 #define BuildDir "..\..\build\windows\x64\runner\Release"
 
@@ -45,6 +45,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Visual C++ runtime next to the app: PCs without it failed with "MSVCP140.dll was not found".
+#define Crt "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Redist\MSVC\14.50.35710\x64\Microsoft.VC145.CRT"
+Source: "{#Crt}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Crt}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Crt}\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
