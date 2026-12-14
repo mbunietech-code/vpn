@@ -59,6 +59,11 @@ class VpnController extends ChangeNotifier {
   /// The active subscription bundle URL, once a subscription is live.
   String? get subUrl => _subUrl;
 
+  /// Asks the server for the subscription again (and calls [setConnection]).
+  /// Used when the config link we hold answers 404: it belongs to a plan
+  /// that has ended, e.g. the free trial the customer started with.
+  Future<void> Function()? onStaleLink;
+
   // ---- state ----------------------------------------------------------
   VpnStatus _status = VpnStatus.disconnected;
   VpnStatus get status => _status;
@@ -193,17 +198,40 @@ class VpnController extends ChangeNotifier {
       _reconnectAttempts > 0 ? VpnStatus.reconnecting : VpnStatus.connecting,
     );
     try {
-      await _engine.start(
-        subUrl: _subUrl ?? '',
-        apiToken: _apiToken ?? '',
-        apiBase: _apiBase ?? '',
-        pref: protocol,
-      );
+      try {
+        await _startEngine();
+      } on StateError catch (e) {
+        if (!await _replacedStaleLink(e)) rethrow;
+        if (!_userWantsConnected) return;
+        await _startEngine();
+      }
     } catch (e) {
       _error = e is StateError ? e.message : e.toString();
       _set(VpnStatus.error);
       _scheduleReconnect();
     }
+  }
+
+  Future<void> _startEngine() => _engine.start(
+        subUrl: _subUrl ?? '',
+        apiToken: _apiToken ?? '',
+        apiBase: _apiBase ?? '',
+        pref: protocol,
+      );
+
+  /// True when [error] is a 404 for the config and the server gave a new link.
+  Future<bool> _replacedStaleLink(StateError error) async {
+    final refresh = onStaleLink;
+    if (refresh == null || !error.message.contains('VPN config (HTTP 404)')) {
+      return false;
+    }
+    final old = _subUrl;
+    try {
+      await refresh();
+    } catch (_) {
+      return false;
+    }
+    return _subUrl != old;
   }
 
   Future<void> disconnect() async {

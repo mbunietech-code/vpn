@@ -28,6 +28,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     // Forward VPN state changes to app-wide listeners.
     this.vpn.addListener(notifyListeners);
     this.vpn.addListener(_onVpnChanged);
+    this.vpn.onStaleLink = refreshSubscription;
     updater.addListener(notifyListeners);
   }
 
