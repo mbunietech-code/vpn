@@ -102,10 +102,10 @@ class Api {
 
   /// Reads are safe to repeat, so a dead address is replaced and tried again.
   Future<http.Response> _fetch(String path,
-      [Map<String, String>? query]) async {
-    Future<http.Response> send() => _http
-        .get(_url(path, query), headers: _headers)
-        .timeout(const Duration(seconds: 30));
+      [Map<String, String>? query,
+      Duration timeout = const Duration(seconds: 30)]) async {
+    Future<http.Response> send() =>
+        _http.get(_url(path, query), headers: _headers).timeout(timeout);
     try {
       return await send();
     } catch (_) {
@@ -122,8 +122,9 @@ class Api {
           [Map<String, String>? query]) async =>
       _read(await _fetch(path, query));
 
-  Future<Uint8List> bytes(String path) async {
-    final r = await _fetch(path);
+  Future<Uint8List> bytes(String path,
+      {Duration timeout = const Duration(seconds: 30)}) async {
+    final r = await _fetch(path, null, timeout);
     if (r.statusCode != 200) throw ApiError(t('Picha haipatikani', 'Image not available'), r.statusCode);
     return r.bodyBytes;
   }

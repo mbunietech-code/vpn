@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminAppApiTest extends TestCase
@@ -58,6 +59,23 @@ class AdminAppApiTest extends TestCase
         }
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
             ->postJson('/api/admin/login', ['email' => 'boss@example.com', 'password' => 'a-long-password-1'])->assertStatus(429);
+    }
+
+    public function test_admins_get_the_newest_app_and_nobody_else(): void
+    {
+        Storage::fake('local');
+        $this->getJson('/api/admin/app')->assertStatus(401);
+        $this->getJson('/api/admin/app/apk')->assertStatus(401);
+
+        $token = $this->postJson('/api/admin/login', ['email' => 'boss@example.com', 'password' => 'a-long-password-1'])->json('token');
+        $this->as($token)->getJson('/api/admin/app')->assertOk()->assertJson(['build' => 0]);
+        $this->as($token)->getJson('/api/admin/app/apk')->assertStatus(404);
+
+        Storage::disk('local')->put('admin-app/app-5.apk', 'apk-bytes');
+        Storage::disk('local')->put('admin-app/latest.json', json_encode(
+            ['version' => '1.3.0', 'build' => 5, 'file' => 'app-5.apk', 'sha256' => 'abc']));
+        $this->as($token)->getJson('/api/admin/app')->assertOk()->assertJson(['build' => 5, 'version' => '1.3.0']);
+        $this->as($token)->get('/api/admin/app/apk')->assertOk()->assertDownload('mbunie-admin.apk');
     }
 
     public function test_the_admin_api_refuses_everyone_else(): void

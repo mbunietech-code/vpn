@@ -4,6 +4,7 @@ import '../api.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import '../i18n.dart';
+import '../notify.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen(
@@ -30,6 +31,7 @@ class HomeScreen extends StatelessWidget {
                     title: t('Toka kwenye app?', 'Sign out of the app?'),
                     body: t('Utahitaji email na password kuingia tena.', 'You will need the email and password to sign in again.'),
                     action: t('Toka', 'Sign out'))) {
+                  await stopNotifications();
                   await api.logout();
                   onSignedOut();
                 }

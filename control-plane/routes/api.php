@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminAppController;
+use App\Http\Controllers\Api\AdminAppReleaseController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\DevController;
@@ -117,6 +118,8 @@ Route::prefix('admin')->group(function () {
 
     Route::middleware(['auth:sanctum', EnsureAdminApp::class, 'throttle:240,1,admin-app'])->group(function () {
         Route::get('stats', [PartnerController::class, 'stats']);
+        Route::get('app', [AdminAppReleaseController::class, 'latest']);
+        Route::get('app/apk', [AdminAppReleaseController::class, 'download']);
         Route::controller(AdminAppController::class)->group(function () {
             Route::post('logout', 'logout');
             Route::get('customers', 'customers');
