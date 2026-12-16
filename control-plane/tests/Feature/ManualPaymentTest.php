@@ -68,4 +68,73 @@ class ManualPaymentTest extends TestCase
 
         $this->assertSame(3, $user->fresh()->activeSubscription()->peers()->where('status', 'active')->count());
     }
+
+    private function manualInvoice(User $user, array $attrs = []): Invoice
+    {
+        return Invoice::create($attrs + [
+            'user_id' => $user->id, 'plan_code' => 'm3', 'provider' => 'manual', 'payment_method' => 'Alipay',
+            'currency' => 'cny', 'amount_cents' => 6000, 'status' => 'pending',
+            'idempotency_key' => (string) Str::uuid(), 'expires_at' => now()->addDays(2),
+        ]);
+    }
+
+    public function test_manual_checkout_starts_without_proof_and_is_reused_on_repeat(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $first = $this->postJson('/api/checkout/manual', ['plan' => 'm3', 'currency' => 'cny'])->assertOk()->json('invoice_id');
+        $second = $this->postJson('/api/checkout/manual', ['plan' => 'm3', 'currency' => 'cny'])->assertOk()->json('invoice_id');
+        $third = $this->postJson('/api/checkout/manual', ['plan' => 'm3', 'currency' => 'cny'])->assertOk()->json('invoice_id');
+
+        // Pressing "pay" three times must not make three invoices.
+        $this->assertSame($first, $second);
+        $this->assertSame($first, $third);
+        $this->assertSame(1, Invoice::where('user_id', $user->id)->count());
+        // No proof yet, so it is only waiting - not up for review.
+        $this->assertSame('pending', Invoice::find($first)->status);
+    }
+
+    public function test_manual_payment_cannot_be_approved_without_proof(): void
+    {
+        $user = User::factory()->create();
+        $invoice = $this->manualInvoice($user);
+
+        $this->expectException(\App\Exceptions\ProofRequiredException::class);
+        try {
+            app(ManualPaymentService::class)->approve($invoice, 'admin:1');
+        } finally {
+            $this->assertNotSame('paid', $invoice->fresh()->status);
+            $this->assertNull($user->activeSubscription());
+        }
+    }
+
+    public function test_manual_payment_with_proof_is_approved_and_automatic_needs_none(): void
+    {
+        $user = User::factory()->create();
+        $withProof = $this->manualInvoice($user, ['status' => 'pending_review', 'proof_path' => 'proofs/x.jpg']);
+        app(ManualPaymentService::class)->approve($withProof, 'admin:1');
+        $this->assertSame('paid', $withProof->fresh()->status);
+
+        // Automatic providers (webhook-confirmed) never carry a screenshot.
+        $other = User::factory()->create();
+        $auto = $this->manualInvoice($other, ['provider' => 'clickpesa', 'payment_method' => 'mobile']);
+        app(ManualPaymentService::class)->approve($auto, 'system');
+        $this->assertSame('paid', $auto->fresh()->status);
+    }
+
+    public function test_admin_menu_hides_approve_until_proof_is_in(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $user = User::factory()->create();
+        $noProof = $this->manualInvoice($user);
+
+        \Livewire\Livewire::test(\App\Filament\Resources\Invoices\Pages\ListInvoices::class)
+            ->assertTableActionHidden('approve', $noProof);
+
+        $noProof->update(['status' => 'pending_review', 'proof_path' => 'proofs/y.jpg']);
+
+        \Livewire\Livewire::test(\App\Filament\Resources\Invoices\Pages\ListInvoices::class)
+            ->assertTableActionVisible('approve', $noProof);
+    }
 }

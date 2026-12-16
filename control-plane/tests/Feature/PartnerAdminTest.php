@@ -138,6 +138,20 @@ class PartnerAdminTest extends TestCase
             ->assertOk()->assertJsonPath('invoice.status', 'failed');
     }
 
+    public function test_partner_api_refuses_to_approve_a_manual_payment_without_proof(): void
+    {
+        $u = User::factory()->create();
+        $inv = Invoice::create([
+            'user_id' => $u->id, 'plan_code' => 'm1', 'provider' => 'manual', 'payment_method' => 'alipay',
+            'currency' => 'cny', 'amount_cents' => 5500, 'status' => 'pending',
+            'idempotency_key' => Str::uuid(),
+        ]);
+
+        $this->signed('POST', "/api/partner/admin/invoices/{$inv->id}/approve", ['actor' => 'a@b.c'])->assertStatus(422);
+        $this->assertSame('pending', $inv->fresh()->status);
+        $this->assertNull($u->activeSubscription());
+    }
+
     public function test_plan_prices_are_edited_in_normal_units(): void
     {
         $plan = Plan::where('code', 'm1')->first();

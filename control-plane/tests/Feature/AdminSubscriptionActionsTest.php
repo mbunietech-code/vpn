@@ -81,7 +81,8 @@ class AdminSubscriptionActionsTest extends TestCase
         $this->assertSame(0, $sub->peers()->where('status', 'active')->count());
         $this->assertGreaterThan($version, $this->node->fresh()->peer_version, 'node must re-sync');
 
-        Livewire::test(ListSubscriptions::class)->callTableAction('restore', $sub);
+        // A suspended customer sits in the Expired section, so restore from there.
+        Livewire::withQueryParams(['tab' => 'ended'])->test(ListSubscriptions::class)->callTableAction('restore', $sub);
         $sub->refresh();
         $this->assertSame('active', $sub->status);
         $this->assertSame(3, $sub->peers()->where('status', 'active')->count());
@@ -168,11 +169,11 @@ class AdminSubscriptionActionsTest extends TestCase
         $invoice = Invoice::create([
             'user_id' => $cust->id, 'plan_code' => 'm1', 'provider' => 'manual',
             'currency' => 'tzs', 'amount_cents' => 2000000, 'status' => 'pending_review',
-            'idempotency_key' => (string) Str::uuid(),
+            'idempotency_key' => (string) Str::uuid(), 'proof_path' => 'proofs/m.jpg',
         ]);
 
         Livewire::test(ListInvoices::class)
-            ->assertSee('TZS 20,000 · m1')
+            ->assertSee('TSh 20,000 · m1') // same money format as the dashboard
             ->callTableAction('approve', $invoice, ['note' => 'paid by M-Pesa'])
             ->assertHasNoTableActionErrors();
 

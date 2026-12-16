@@ -15,6 +15,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -39,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->darkModeBrandLogo(asset('images/mvpn-logo-dark.svg').'?v=5')
             ->brandLogoHeight('2.25rem')
             ->favicon(asset('images/favicon-64.png').'?v=5')
-            ->login()
+            ->login(\App\Filament\Pages\Auth\Login::class)
             // Brand look (plain stylesheet: no theme build on Hostinger).
             ->renderHook(PanelsRenderHook::HEAD_END, function (): string {
                 $file = public_path('css/mvpn-admin.css');
@@ -55,10 +56,24 @@ class AdminPanelProvider extends PanelProvider
             ->font('Inter')
             ->spa()
             ->sidebarCollapsibleOnDesktop()
+            // "Payments › List" said nothing: the page title and the menu are enough.
+            ->breadcrumbs(false)
             ->navigationGroups([
                 NavigationGroup::make('Sales'),
                 NavigationGroup::make('Network'),
                 NavigationGroup::make('Setup'),
+            ])
+            // Expired customers live in their own place, out of the main list.
+            ->navigationItems([
+                NavigationItem::make('Expired')
+                    ->group('Sales')
+                    ->icon('heroicon-o-archive-box')
+                    ->sort(21)
+                    ->url(fn () => \App\Filament\Resources\Subscriptions\SubscriptionResource::getUrl('index', ['tab' => 'ended']))
+                    ->isActiveWhen(fn () => request()->routeIs('filament.admin.resources.subscriptions.index')
+                        && request()->query('tab') === 'ended')
+                    ->badge(fn () => \App\Models\Subscription::where(fn ($w) => $w->whereIn('status', ['expired', 'suspended'])
+                        ->orWhere(fn ($x) => $x->where('status', 'active')->where('expires_at', '<=', now())))->count() ?: null, 'gray'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

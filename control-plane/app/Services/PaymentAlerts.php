@@ -15,9 +15,14 @@ class PaymentAlerts
 
     public function proofUploaded(Invoice $invoice): void
     {
-        foreach ($this->recipients() as $to) {
+        $agents = User::where('is_agent', true)->where('is_admin', false)->where('status', 'active')
+            ->whereNotNull('email')->pluck('email')->all();
+
+        foreach (array_unique([...$this->recipients(), ...$agents]) as $to) {
             try {
-                $this->mailer->send($to, new PaymentProofMail($invoice));
+                // Agents cannot open the EduHub admin: send them to their own page.
+                $url = in_array($to, $agents, true) ? url('/agent') : null;
+                $this->mailer->send($to, new PaymentProofMail($invoice, $url));
             } catch (Throwable $e) {
                 // Never fail the customer's upload because an alert bounced.
                 Log::warning('Payment alert email failed', ['to' => $to, 'invoice' => $invoice->id, 'error' => $e->getMessage()]);

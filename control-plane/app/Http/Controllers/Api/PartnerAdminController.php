@@ -209,7 +209,11 @@ class PartnerAdminController extends Controller
             'actor' => ['required', 'string', 'max:120'],
         ]);
         abort_unless(in_array($invoice->status, ['pending', 'pending_review', 'paid'], true), 422, 'This payment can no longer be approved.');
-        $payments->approve($invoice, $this->actor($data), $data['note'] ?? null);
+        try {
+            $payments->approve($invoice, $this->actor($data), $data['note'] ?? null);
+        } catch (\App\Exceptions\ProofRequiredException $e) {
+            abort(422, $e->getMessage());
+        }
 
         return response()->json(['invoice' => $this->invoiceRow($invoice->refresh())]);
     }
@@ -269,7 +273,7 @@ class PartnerAdminController extends Controller
 
     // ---- shapes --------------------------------------------------------
 
-    private function actor(array $data): string
+    protected function actor(array $data): string
     {
         return 'eduhub:'.$data['actor'];
     }

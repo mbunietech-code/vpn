@@ -81,6 +81,31 @@ class NodeController extends Controller
     }
 
     /**
+     * What the node should do next. Only "reboot" exists: the admin panel's
+     * Reboot button stamps reboot_requested_at and the node's watcher polls
+     * here. The flag is cleared as it is handed out, so a node that comes back
+     * from the reboot never reboots again; a request older than 10 minutes
+     * (node was offline) is dropped instead of firing at a surprising time.
+     */
+    public function command(Request $request): JsonResponse
+    {
+        $node = $this->node($request);
+        if (! $node) {
+            return response()->json(['error' => 'unauthorized'], 401);
+        }
+
+        $reboot = false;
+        if ($node->reboot_requested_at) {
+            // Clear atomically so two polls cannot both get the reboot.
+            $claimed = Node::where('id', $node->id)->whereNotNull('reboot_requested_at')
+                ->update(['reboot_requested_at' => null]);
+            $reboot = $claimed === 1 && $node->reboot_requested_at->gt(now()->subMinutes(10));
+        }
+
+        return response()->json(['reboot' => $reboot]);
+    }
+
+    /**
      * The agent issued a subscription's OpenVPN certificate (the CA stays on
      * the node) and hands us the client profile to serve to that subscriber.
      */

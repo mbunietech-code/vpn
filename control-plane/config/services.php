@@ -58,6 +58,19 @@ return [
         'checksum_secret' => env('CLICKPESA_CHECKSUM_SECRET'),
     ],
 
+    // Pesapal API 3.0 (Visa / Mastercard). Sandbox keys: developer.pesapal.com.
+    'pesapal' => [
+        'consumer_key' => env('PESAPAL_CONSUMER_KEY'),
+        'consumer_secret' => env('PESAPAL_CONSUMER_SECRET'),
+        'sandbox' => (bool) env('PESAPAL_SANDBOX', false),
+        // Currency the merchant account charges in (usd | tzs | kes ...).
+        'currency' => env('PESAPAL_CURRENCY', 'usd'),
+        // Optional: an IPN id registered by hand; else registered automatically once.
+        'ipn_id' => env('PESAPAL_IPN_ID'),
+        // Receipt address when the buyer gave neither email nor phone.
+        'receipt_email' => env('PESAPAL_RECEIPT_EMAIL', 'support@mbuniehub.com'),
+    ],
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'alert_model' => env('MVPN_ALERT_MODEL', 'claude-sonnet-5'),
@@ -90,6 +103,10 @@ return [
         // Android can ship ahead of the desktop installers.
         'android_version' => env('MVPN_ANDROID_VERSION', '1.0.26'),
         'windows_version' => env('MVPN_WINDOWS_VERSION', '1.0.26'),
+        // The VIP event app (code sign-in only), offered on VIP pass pages.
+        // A platform left empty has no VIP installer and shows no button.
+        'download_vip_android' => env('MVPN_DOWNLOAD_VIP_ANDROID', '/storage/downloads/Mbunie-VIP-1.0.26.apk'),
+        'download_vip_windows' => env('MVPN_DOWNLOAD_VIP_WINDOWS', '/storage/downloads/Mbunie-VIP-Setup-1.0.26.exe'),
         // Apps older than this must update before they can be used (null = never forced).
         'min_app_version' => env('MVPN_MIN_APP_VERSION'),
         // Units of each currency per 1 USD, for rough revenue totals on the dashboard.
@@ -116,6 +133,9 @@ return [
         'hysteria_down_mbps' => (int) env('MVPN_HYSTERIA_DOWN_MBPS', 50),
         // How often the app re-tests servers and moves off a failing one.
         'urltest_interval' => env('MVPN_URLTEST_INTERVAL', '1m'),
+        // Where UDP (WhatsApp/voice calls) goes: "tcp" sends it through REALITY
+        // (works when China blocks UDP), "udp" tries Hysteria2 first.
+        'udp_via' => env('MVPN_UDP_VIA', 'tcp'),
     ],
 
     // MbunieEduHub (mbuniehub.com): signed partner API (EduHub sells/activates VPN plans).

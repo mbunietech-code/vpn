@@ -28,6 +28,7 @@ class User extends Authenticatable implements FilamentUser
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'is_agent' => 'boolean',
             'eduhub_user_id' => 'integer',
             'trial_started_at' => 'datetime',
         ];
@@ -48,8 +49,12 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        // A suspended or banned admin is locked out of the panel too.
-        return $this->is_admin === true && in_array($this->status ?? 'active', ['active'], true);
+        // A suspended or banned account is locked out of both panels.
+        $allowed = $panel->getId() === 'agent'
+            ? ($this->is_agent === true || $this->is_admin === true)
+            : $this->is_admin === true;
+
+        return $allowed && ($this->status ?? 'active') === 'active';
     }
 
     /** @return HasMany<Subscription> */
@@ -62,6 +67,24 @@ class User extends Authenticatable implements FilamentUser
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    /** @return HasMany<VipPass> */
+    public function vipPasses(): HasMany
+    {
+        return $this->hasMany(VipPass::class);
+    }
+
+    /** A VIP event guest (no email or phone; signs in with a pass code). */
+    public function isVipGuest(): bool
+    {
+        return $this->email === null && $this->phone === null && str_starts_with((string) $this->name, 'VIP · ');
+    }
+
+    /** How the admin shows this customer: email, else phone, else name. */
+    public function label(): string
+    {
+        return $this->email ?: ($this->phone ?: ($this->name ?: 'Customer #'.$this->id));
     }
 
     public function activeSubscription(): ?Subscription

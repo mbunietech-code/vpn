@@ -335,22 +335,27 @@ class SubscriptionBuilder
                 <=> [$nodeOrder[strstr($b, ' · ', true) ?: $b], ! str_contains($b, 'Hysteria2')]);
         }
 
-        // Desktop: `auto` often lands on REALITY, which carries UDP inside TCP.
-        // WhatsApp and other voice/video calls stutter there on lossy China
-        // paths, so UDP gets its own group: Hysteria2 (native UDP datagrams)
-        // first, REALITY and OpenVPN only when Hysteria2 fails its test
-        // (UDP blocked). Phones already prefer Hysteria2 in `auto`.
+        // UDP (WhatsApp and other voice/video calls) gets its own group.
+        // In China UDP is often blocked or throttled while TCP 443 still works,
+        // so the default sends UDP through REALITY, which carries datagrams
+        // inside TCP. A very high tolerance keeps urltest on the first member
+        // unless it actually fails its probe: a faster Hysteria2 must not pull
+        // calls back onto blocked UDP. Set MVPN_UDP_VIA=udp to try native
+        // Hysteria2 first instead (better when UDP is not filtered).
         $udpGroup = null;
         $hysteriaTags = array_values(array_filter($proxyOutbounds, fn ($t) => str_contains($t, 'Hysteria2')));
         $otherTags = array_values(array_filter($proxyOutbounds, fn ($t) => ! str_contains($t, 'Hysteria2')));
-        if (! $preferHysteria && $protocol === 'auto' && $hysteriaTags && $otherTags) {
+        if ($protocol === 'auto' && $hysteriaTags && $otherTags) {
+            $udpFirst = config('services.mvpn.udp_via', 'tcp') === 'udp'
+                ? array_merge($hysteriaTags, $otherTags)
+                : array_merge($otherTags, $hysteriaTags);
             $udpGroup = [
                 'type' => 'urltest',
                 'tag' => 'udp-auto',
-                'outbounds' => array_merge($hysteriaTags, $otherTags, array_column($openVpnEndpoints, 'tag')),
+                'outbounds' => array_merge($udpFirst, array_column($openVpnEndpoints, 'tag')),
                 'url' => 'https://www.apple.com/library/test/success.html',
                 'interval' => config('services.mvpn.urltest_interval', '1m'),
-                'tolerance' => 300,
+                'tolerance' => 10000,
             ];
         }
 
@@ -373,6 +378,10 @@ class SubscriptionBuilder
             'tag' => 'tun-in',
             'address' => ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'],
             'auto_route' => true,
+            // 1400 leaves room for the tunnel header on China's 1492/1480
+            // paths. TCP clamps MSS; UDP (calls) does not, so a 9000 MTU
+            // silently drops the larger datagrams.
+            'mtu' => 1400,
             'route_exclude_address' => [
                 '10.0.0.0/8',
                 '100.64.0.0/10',
@@ -426,8 +435,13 @@ class SubscriptionBuilder
                 ],
                 // Chinese domains resolve locally (fast, correct CDN answers);
                 // everything else goes through the tunnel so the GFW cannot
-                // poison it.
+                // poison it. WhatsApp is named explicitly: a poisoned answer
+                // sends the app to a blocked IP even when the tunnel is up.
                 'rules' => array_merge($bootstrapDnsRules, $directDnsRules, [
+                    ['domain_suffix' => [
+                        'whatsapp.net', 'whatsapp.com', 'wa.me',
+                        'whatsappbrand.com', 'fbcdn.net',
+                    ], 'server' => 'proxy-dns'],
                     ['rule_set' => ['geosite-cn'], 'server' => 'direct-dns'],
                 ]),
                 'final' => 'proxy-dns',
@@ -537,6 +551,10 @@ class SubscriptionBuilder
             'tag' => 'tun-in',
             'address' => ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'],
             'auto_route' => true,
+            // 1400 leaves room for the tunnel header on China's 1492/1480
+            // paths. TCP clamps MSS; UDP (calls) does not, so a 9000 MTU
+            // silently drops the larger datagrams.
+            'mtu' => 1400,
             'route_exclude_address' => [
                 '10.0.0.0/8',
                 '100.64.0.0/10',
