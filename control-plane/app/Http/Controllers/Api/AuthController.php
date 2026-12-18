@@ -38,6 +38,14 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['identifier' => 'Enter a valid phone number with country code, e.g. +8613800000000.']);
         }
 
+        // Without an SMS provider a phone number would get no code at all, so
+        // say so instead of pretending it was sent.
+        if ($channel === 'sms' && ! $delivery->canSendSms()) {
+            throw ValidationException::withMessages([
+                'identifier' => 'Tumia email yako kuingia. Please sign in with your email. 请使用邮箱登录。',
+            ]);
+        }
+
         // Per-identifier: 4 codes / 15 min. Per-IP: generous, since users in
         // China share NAT addresses heavily.
         foreach ([

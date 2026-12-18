@@ -207,13 +207,12 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
           autofocus: true,
           autofillHints: const [
             AutofillHints.email,
-            AutofillHints.telephoneNumber,
           ],
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) =>
               _id.text.trim().isNotEmpty && !_busy ? _send0() : null,
           decoration: const InputDecoration(
-            hintText: '+8613… you@email.com',
+            hintText: 'you@email.com',
             prefixIcon: Icon(Icons.alternate_email_rounded),
           ),
         ),

@@ -60,9 +60,9 @@ const _map = <String, Map<String, String>>{
 
   // ---- auth ----
   'auth.tagline': {
-    'en': 'Unlimited internet. Sign in with phone or email.',
-    'sw': 'Intaneti bila mipaka. Ingia kwa simu au email.',
-    'zh': '无限网络。使用手机或邮箱登录。',
+    'en': 'Unlimited internet. Sign in with your email.',
+    'sw': 'Intaneti bila mipaka. Ingia kwa email.',
+    'zh': '无限网络。使用邮箱登录。',
   },
   'auth.sentTo': {
     'en': 'We sent a 6-digit code to\n{}',
@@ -70,9 +70,9 @@ const _map = <String, Map<String, String>>{
     'zh': '我们已向 {} 发送了 6 位验证码',
   },
   'auth.idHint': {
-    'en': '+8613… or you@email.com',
-    'sw': '+8613… au barua@pepe.com',
-    'zh': '+8613… 或 you@email.com',
+    'en': 'you@email.com',
+    'sw': 'barua@pepe.com',
+    'zh': 'you@email.com',
   },
   'auth.sendCode': {'en': 'Send code', 'sw': 'Tuma msimbo', 'zh': '发送验证码'},
   'auth.codeHint': {'en': '••••••', 'sw': '••••••', 'zh': '••••••'},

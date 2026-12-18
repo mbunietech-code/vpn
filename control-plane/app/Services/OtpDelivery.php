@@ -28,6 +28,13 @@ class OtpDelivery
         $this->smsSender()->send($identifier, "Mbunie VPN code: {$code} (valid 10 minutes)");
     }
 
+    public function canSendSms(): bool
+    {
+        return config('services.twilio.sid')
+            && config('services.twilio.token')
+            && config('services.twilio.from');
+    }
+
     private function email(string $to, string $code): void
     {
         app(Mailer::class)->send($to, new OtpMail($code));

@@ -57,4 +57,15 @@ class OtpAuthTest extends TestCase
             'code' => '000000',
         ])->assertStatus(422);
     }
+
+    public function test_phone_numbers_are_told_to_use_email_while_sms_is_not_set_up(): void
+    {
+        config(['services.twilio.sid' => null]);
+
+        $this->postJson('/api/auth/otp/request', ['identifier' => '+8613800000000'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('identifier');
+
+        $this->assertDatabaseCount('otp_codes', 0);
+    }
 }
