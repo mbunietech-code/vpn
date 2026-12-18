@@ -224,7 +224,8 @@ class PartnerAdminController extends Controller
             'reason' => ['required', 'string', 'max:300'],
             'actor' => ['required', 'string', 'max:120'],
         ]);
-        abort_unless(in_array($invoice->status, ['pending', 'pending_review'], true), 422, 'Only pending payments can be rejected.');
+        abort_unless(in_array($invoice->status, ['pending', 'pending_review'], true)
+            || ($invoice->status === 'paid' && $invoice->provider === 'manual' && $invoice->proof_path), 422, 'This payment cannot be rejected.');
         $payments->reject($invoice, $this->actor($data), $data['reason']);
 
         return response()->json(['invoice' => $this->invoiceRow($invoice->refresh())]);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PaymentMethod;
 use App\Models\VipEvent;
 use App\Models\VipPass;
+use App\Services\ManualPaymentService;
 use App\Services\PaymentAlerts;
 use App\Services\VipPasses;
 use chillerlan\QRCode\Output\QROutputInterface;
@@ -147,7 +148,8 @@ class VipController extends Controller
             ]),
         ]);
 
-        app(PaymentAlerts::class)->proofUploaded($invoice->refresh());
+        $auto = app(ManualPaymentService::class)->autoApprove($invoice->refresh());
+        app(PaymentAlerts::class)->proofUploaded($invoice->refresh(), $auto);
 
         return redirect()->route('vip.pass', $pass->page_token);
     }

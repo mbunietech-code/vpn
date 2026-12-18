@@ -60,7 +60,9 @@ class InvoicesTable
                         'refunded' => 'info',
                         default => 'danger',
                     })
-                    ->description(fn (Invoice $r) => $r->proof_path ? 'proof uploaded' : null),
+                    ->description(fn (Invoice $r) => $r->reviewed_by === 'auto' && $r->status === 'paid'
+                        ? 'auto-approved: check proof'
+                        : ($r->proof_path ? 'proof uploaded' : null)),
                 TextColumn::make('created_at')->visibleFrom('md')
                     ->label('Date')
                     ->since()
@@ -114,7 +116,12 @@ class InvoicesTable
                         ->label('Reject')
                         ->icon('heroicon-o-x-circle')
                         ->color('danger')
-                        ->visible(fn (Invoice $r) => in_array($r->status, ['pending', 'pending_review'], true))
+                        // A paid screenshot can turn out fake: rejecting it takes the days back.
+                        ->visible(fn (Invoice $r) => in_array($r->status, ['pending', 'pending_review'], true)
+                            || ($r->status === 'paid' && $r->provider === 'manual' && $r->proof_path))
+                        ->modalDescription(fn (Invoice $r) => $r->status === 'paid'
+                            ? 'This payment is approved: the VPN time it gave will be taken back.'
+                            : null)
                         ->schema([
                             Textarea::make('reason')->label('Reason')->required()->rows(2),
                         ])
