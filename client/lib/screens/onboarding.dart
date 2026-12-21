@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -37,6 +38,7 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
   bool _busy = false;
   String? _error;
   String? _debugHint;
+  Timer? _clipboardTimer;
 
   @override
   void initState() {
@@ -44,11 +46,13 @@ class _AuthScreenState extends State<AuthScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // Downloaded from a VIP pass page: its code is on the clipboard. Android
     // only lets a focused app read it, so wait a moment after start.
-    Future.delayed(const Duration(milliseconds: 600), _checkClipboard);
+    _clipboardTimer =
+        Timer(const Duration(milliseconds: 600), _checkClipboard);
   }
 
   @override
   void dispose() {
+    _clipboardTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
