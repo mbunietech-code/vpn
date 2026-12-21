@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Payments\PaymentManager;
+use App\Services\ManualPaymentService;
 use App\Services\PaymentAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -123,7 +124,8 @@ class PaymentController extends Controller
             ]),
         ]);
 
-        app(PaymentAlerts::class)->proofUploaded($invoice->refresh());
+        $auto = app(ManualPaymentService::class)->autoApprove($invoice->refresh());
+        app(PaymentAlerts::class)->proofUploaded($invoice->refresh(), $auto);
 
         return response()->json(['status' => 'submitted']);
     }

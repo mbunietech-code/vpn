@@ -120,6 +120,9 @@ return [
         // Node capacity alerts (Admin > Alerts + email to the alert recipients).
         'quota_alert_percent' => (int) env('MVPN_QUOTA_ALERT_PERCENT', 80),
         'subscriber_alert' => (int) env('MVPN_SUBSCRIBER_ALERT', 80),
+
+        // Approve a payment screenshot the moment it arrives (checked later).
+        'auto_approve_proofs' => (bool) env('MVPN_AUTO_APPROVE_PROOFS', false),
         // Our own services the tunnel must never carry (comma separated host names).
         // Live-class video is real-time UDP: inside the tunnel (often TCP) it freezes.
         // Their addresses are looked up when a config is built.

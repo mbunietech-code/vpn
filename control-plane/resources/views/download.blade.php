@@ -136,7 +136,7 @@
     <ol>
       <li>Install the app. On Android allow “Install unknown apps”; on Windows choose “More info → Run anyway”;
         on Mac drag it into Applications, open it once, then System Settings → Privacy &amp; Security → <strong>Open Anyway</strong>.</li>
-      <li>Open it and sign in with your email or phone number. We send you a one-time code.</li>
+      <li>Open it and sign in with your email. We send you a one-time code.</li>
       <li>Tap <strong>Connect</strong>. Protocol <strong>Auto</strong> picks the best route for your network.</li>
     </ol>
     <p><strong>iPhone / iPad:</strong> the Mbunie VPN app for iPhone is coming. Until then, install

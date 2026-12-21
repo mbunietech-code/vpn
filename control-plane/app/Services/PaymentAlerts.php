@@ -13,16 +13,17 @@ class PaymentAlerts
 {
     public function __construct(private Mailer $mailer) {}
 
-    public function proofUploaded(Invoice $invoice): void
+    public function proofUploaded(Invoice $invoice, bool $autoApproved = false): void
     {
-        $agents = User::where('is_agent', true)->where('is_admin', false)->where('status', 'active')
+        // Already approved: nothing for an agent to do, only the admins check it.
+        $agents = $autoApproved ? [] : User::where('is_agent', true)->where('is_admin', false)->where('status', 'active')
             ->whereNotNull('email')->pluck('email')->all();
 
         foreach (array_unique([...$this->recipients(), ...$agents]) as $to) {
             try {
                 // Agents cannot open the EduHub admin: send them to their own page.
                 $url = in_array($to, $agents, true) ? url('/agent') : null;
-                $this->mailer->send($to, new PaymentProofMail($invoice, $url));
+                $this->mailer->send($to, new PaymentProofMail($invoice, $url, $autoApproved));
             } catch (Throwable $e) {
                 // Never fail the customer's upload because an alert bounced.
                 Log::warning('Payment alert email failed', ['to' => $to, 'invoice' => $invoice->id, 'error' => $e->getMessage()]);

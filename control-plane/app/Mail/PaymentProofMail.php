@@ -10,19 +10,23 @@ use Illuminate\Mail\Mailables\Envelope;
 /** To the admins: a customer uploaded a payment screenshot to review. */
 class PaymentProofMail extends Mailable
 {
-    public function __construct(public Invoice $invoice, public ?string $agentUrl = null) {}
+    public function __construct(public Invoice $invoice, public ?string $agentUrl = null, public bool $autoApproved = false) {}
 
     public function envelope(): Envelope
     {
+        if ($this->autoApproved) {
+            return new Envelope(subject: "Mbunie VPN — order #{$this->invoice->id} imeidhinishwa yenyewe: {$this->amount()}, {$this->customer()}");
+        }
+
         return new Envelope(subject: 'Mbunie VPN — payment to review: '.$this->amount().' from '.$this->customer());
     }
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.payment-proof', with: [
+        return new Content(markdown: $this->autoApproved ? 'mail.payment-auto' : 'mail.payment-proof', with: [
             'amount' => $this->amount(),
             'customer' => $this->customer(),
-            'reviewUrl' => $this->agentUrl ?? rtrim((string) config('services.eduhub.url', 'https://mbuniehub.com'), '/').'/admin/vpn/payments',
+            'reviewUrl' => $this->autoApproved ? url('/admin/invoices') : $this->agentUrl ?? rtrim((string) config('services.eduhub.url', 'https://mbuniehub.com'), '/').'/admin/vpn/payments',
         ]);
     }
 

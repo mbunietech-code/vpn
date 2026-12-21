@@ -6,6 +6,12 @@ use App\Exceptions\ProofRequiredException;
 use App\Jobs\ProvisionSubscriptionJob;
 use App\Models\AuditLog;
 use App\Models\Invoice;
+use App\Models\Peer;
+use App\Models\Subscription;
+use App\Models\VipPass;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 use Illuminate\Support\Facades\Storage;
 
 class ManualPaymentService
@@ -40,6 +46,74 @@ class ManualPaymentService
         ]);
     }
 
+    /**
+     * Switch the VPN on as soon as a screenshot arrives, when the admin has
+     * asked for that; they check the screenshots later and reject fakes.
+     * Left for a person: a screenshot seen before, or a customer who has had
+     * a payment rejected.
+     */
+    public function autoApprove(Invoice $invoice): bool
+    {
+        if (! config('services.mvpn.auto_approve_proofs')
+            || $invoice->provider !== 'manual'
+            || $invoice->status !== 'pending_review'
+            || ! $invoice->proof_path
+            || ($invoice->user?->status ?? 'active') !== 'active') {
+            return false;
+        }
+
+        $hash = hash('sha256', (string) Storage::get($invoice->proof_path));
+        $invoice->update(['meta' => array_merge($invoice->meta ?? [], ['proof_sha256' => $hash])]);
+
+        $seenBefore = Invoice::whereKeyNot($invoice->getKey())->where('meta->proof_sha256', $hash)->exists();
+        $rejectedBefore = Invoice::where('user_id', $invoice->user_id)
+            ->where('status', 'failed')->whereNotNull('proof_path')->exists();
+        if ($seenBefore || $rejectedBefore) {
+            return false;
+        }
+
+        try {
+            DB::transaction(fn () => $this->approve($invoice, 'auto', 'Approved automatically, not checked yet'));
+        } catch (Throwable $e) {
+            // The screenshot is safe: it waits in the queue like before.
+            Log::error('Auto approval failed', ['invoice' => $invoice->id, 'error' => $e->getMessage()]);
+            $invoice->refresh();
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Take back what a paid invoice gave: its days, or its VIP pass. */
+    private function revoke(Invoice $invoice, string $actor): void
+    {
+        if ($pass = VipPass::where('invoice_id', $invoice->id)->first()) {
+            app(VipPasses::class)->setBlocked($pass, true, $actor);
+
+            return;
+        }
+
+        $sub = $invoice->subscription_id ? Subscription::find($invoice->subscription_id) : null;
+        if (! $sub || ! $sub->expires_at) {
+            return;
+        }
+
+        $expires = $sub->expires_at->copy()->subDays($invoice->plan()?->days ?? 0);
+        if ($expires->isFuture()) {
+            // Time paid for by other invoices stays.
+            $sub->update(['expires_at' => $expires]);
+
+            return;
+        }
+
+        $sub->update(['expires_at' => now(), 'status' => $sub->status === 'suspended' ? 'suspended' : 'expired']);
+        $sub->peers()->where('status', 'active')->get()->each(function (Peer $peer) {
+            $peer->update(['status' => 'disabled']);
+            $peer->node?->bumpPeerVersion();
+        });
+    }
+
     /** Delete a payment record (and its screenshot). The subscription is not touched. */
     public function delete(Invoice $invoice, string $actor): void
     {
@@ -64,6 +138,10 @@ class ManualPaymentService
 
     public function reject(Invoice $invoice, string $actor, string $reason): void
     {
+        if ($invoice->status === 'paid') {
+            $this->revoke($invoice, $actor);
+        }
+
         $invoice->update([
             'status' => 'failed',
             'reviewed_at' => now(),
