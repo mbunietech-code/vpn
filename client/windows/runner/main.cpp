@@ -53,7 +53,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1280, 720);
+  // A small, phone-like window; the menu runs down its right side.
+  Win32Window::Size size(500, 620);
   if (!window.Create(APP_TITLE, origin, size)) {
     return EXIT_FAILURE;
   }
