@@ -24,13 +24,31 @@ class SupportChatController extends Controller
         $data = $request->validate([
             'body' => ['nullable', 'string', 'max:4000', 'required_without:image'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:6144'],
+            'reply_to' => ['nullable', 'integer'],
         ]);
 
         return $this->relay($hub->call('send', array_filter([
             'customer' => $this->customer($request),
             'body' => $data['body'] ?? null,
+            'reply_to_id' => isset($data['reply_to']) ? (int) $data['reply_to'] : null,
             'image' => $request->hasFile('image') ? base64_encode((string) $request->file('image')->get()) : null,
         ])));
+    }
+
+    public function update(Request $request, EduHubSupport $hub, int $message): JsonResponse
+    {
+        $data = $request->validate(['body' => ['required', 'string', 'max:4000']]);
+
+        return $this->relay($hub->call('edit', [
+            'customer' => $this->customer($request),
+            'message_id' => $message,
+            'body' => $data['body'],
+        ]));
+    }
+
+    public function destroy(Request $request, EduHubSupport $hub, int $message): JsonResponse
+    {
+        return $this->relay($hub->call('delete', ['customer' => $this->customer($request), 'message_id' => $message]));
     }
 
     public function file(Request $request, EduHubSupport $hub, int $message)

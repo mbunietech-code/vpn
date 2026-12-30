@@ -13,7 +13,7 @@
       connected, and connection error messages — to show your devices and to fix problems</li>
     <li>Aggregate data usage (bytes) for operating the service — never content</li>
     <li>The IP address used at sign-up (to prevent abuse)</li>
-    <li>Messages and photos you send to Help in the app — they are kept in our
+    <li>Messages and photos you send to us in the app's Message tab — they are kept in our
       MbunieHub support inbox so we can answer you</li>
   </ul>
 

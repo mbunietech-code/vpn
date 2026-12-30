@@ -55,6 +55,10 @@ Route::middleware(['auth:sanctum', RejectRevokedDevice::class])->group(function 
     // "Help" chat, answered from the MbunieEduHub inbox.
     Route::get('support/chat', [SupportChatController::class, 'show'])->middleware('throttle:60,1,support-read');
     Route::post('support/chat', [SupportChatController::class, 'store'])->middleware('throttle:15,1,support-send');
+    Route::put('support/chat/messages/{message}', [SupportChatController::class, 'update'])
+        ->whereNumber('message')->middleware('throttle:20,1,support-change');
+    Route::delete('support/chat/messages/{message}', [SupportChatController::class, 'destroy'])
+        ->whereNumber('message')->middleware('throttle:20,1,support-change');
     Route::get('support/chat/messages/{message}/file', [SupportChatController::class, 'file'])
         ->whereNumber('message')->middleware('throttle:60,1,support-file');
 
