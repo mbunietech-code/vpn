@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
@@ -39,6 +39,10 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
   bool _loading = false;
   bool _sending = false;
   String? _error;
+
+  /// The message being answered, or the one being rewritten.
+  Map<String, dynamic>? _replyTo;
+  Map<String, dynamic>? _editing;
 
   ApiClient get _api => MvpnScope.of(context).api;
 
@@ -106,15 +110,23 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
   Future<void> _send({File? photo}) async {
     final text = _input.text.trim();
     if (_sending || (text.isEmpty && photo == null)) return;
+    final editing = photo == null ? _editing : null;
     setState(() => _sending = true);
     try {
-      await _api.supportSend(
-        body: text,
-        image: photo,
-        platform: _platform,
-        version: MvpnConfig.appVersion,
-      );
+      if (editing != null) {
+        await _api.supportEdit(_id(editing), text);
+      } else {
+        await _api.supportSend(
+          body: text,
+          image: photo,
+          platform: _platform,
+          version: MvpnConfig.appVersion,
+          replyTo: _replyTo == null ? null : _id(_replyTo!),
+        );
+      }
       _input.clear();
+      _replyTo = null;
+      _editing = null;
       await _load();
     } catch (e) {
       // The text stays in the box so it can be sent again.
@@ -133,6 +145,86 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
       return;
     }
     await _send(photo: File(path));
+  }
+
+  static int _id(Map<String, dynamic> m) => (m['id'] as num).toInt();
+
+  void _reply(Map<String, dynamic> m) {
+    if (_editing != null) _input.clear();
+    setState(() {
+      _editing = null;
+      _replyTo = m;
+    });
+  }
+
+  void _startEdit(Map<String, dynamic> m) {
+    _input.text = (m['body'] as String?) ?? '';
+    setState(() {
+      _replyTo = null;
+      _editing = m;
+    });
+  }
+
+  void _cancelDraft() {
+    if (_editing != null) _input.clear();
+    setState(() {
+      _replyTo = null;
+      _editing = null;
+    });
+  }
+
+  Future<void> _delete(Map<String, dynamic> m) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(context.tt('help.deleteAsk')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.tt('help.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(context.tt('help.delete')),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    try {
+      await _api.supportDelete(_id(m));
+      if (_editing != null && _id(_editing!) == _id(m)) _cancelDraft();
+      await _load();
+    } catch (e) {
+      if (mounted) setState(() => _error = _explain(e));
+    }
+  }
+
+  /// Long press (or right click) on a message.
+  Future<void> _menu(Map<String, dynamic> m, Offset at) async {
+    final body = (m['body'] as String?) ?? '';
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final choice = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(at & Size.zero, Offset.zero & overlay.size),
+      items: [
+        PopupMenuItem(value: 'reply', child: Text(context.tt('help.reply'))),
+        if (body.isNotEmpty) PopupMenuItem(value: 'copy', child: Text(context.tt('help.copy'))),
+        if (m['editable'] == true) PopupMenuItem(value: 'edit', child: Text(context.tt('help.edit'))),
+        if (m['deletable'] == true) PopupMenuItem(value: 'delete', child: Text(context.tt('help.delete'))),
+      ],
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'reply':
+        _reply(m);
+      case 'copy':
+        await Clipboard.setData(ClipboardData(text: body));
+      case 'edit':
+        _startEdit(m);
+      case 'delete':
+        await _delete(m);
+    }
   }
 
   @override
@@ -187,6 +279,7 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
                     itemBuilder: (_, i) => _bubble(_messages[_messages.length - 1 - i]),
                   ),
           ),
+          if (_replyTo != null || _editing != null) _draftBar(),
           SafeArea(
             top: false,
             child: Padding(
@@ -197,7 +290,7 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
                   IconButton(
                     tooltip: context.tt('help.photo'),
                     icon: const Icon(Icons.image_outlined),
-                    onPressed: _sending ? null : _pickPhoto,
+                    onPressed: _sending || _editing != null ? null : _pickPhoto,
                   ),
                   Expanded(
                     child: TextField(
@@ -233,6 +326,39 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
     );
   }
 
+  /// Above the text box: what is being answered or edited, with a way out.
+  Widget _draftBar() {
+    final c = context.mvpn;
+    final m = _editing ?? _replyTo!;
+    final body = (m['body'] as String?) ?? '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+      child: Row(
+        children: [
+          Icon(_editing != null ? Icons.edit_outlined : Icons.reply_rounded, size: 18, color: c.brand),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _editing != null
+                  ? context.tt('help.editing')
+                  : body.isNotEmpty
+                  ? body
+                  : context.tt('help.photo'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: c.textSecondary, fontSize: 13),
+            ),
+          ),
+          IconButton(
+            tooltip: context.tt('help.cancel'),
+            icon: const Icon(Icons.close_rounded, size: 18),
+            onPressed: _cancelDraft,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _bubble(Map<String, dynamic> m) {
     final c = context.mvpn;
     final fromSupport = m['from_admin'] == true;
@@ -241,7 +367,10 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
     final id = (m['id'] as num).toInt();
     String two(int n) => n.toString().padLeft(2, '0');
 
-    return Align(
+    final deleted = m['deleted'] == true;
+    final quote = m['reply_to'] is Map ? m['reply_to'] as Map : null;
+
+    final bubble = Align(
       alignment: fromSupport ? Alignment.centerLeft : Alignment.centerRight,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 320),
@@ -255,6 +384,20 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (quote != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(left: 8),
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: c.brand, width: 3)),
+                ),
+                child: Text(
+                  '${quote['name']}: ${quote['text']}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.textSecondary, fontSize: 12),
+                ),
+              ),
             if (m['has_file'] == true && m['type'] == 'image')
               FutureBuilder<Uint8List>(
                 future: _photos[id] ??= _api.supportFile(id),
@@ -271,17 +414,50 @@ class _SupportScreenState extends State<SupportScreen> with WidgetsBindingObserv
             else if (m['has_file'] == true)
               Text(context.tt('help.otherFile'), style: TextStyle(color: c.textHint)),
             if (body.isNotEmpty)
-              SelectableText(body, style: TextStyle(color: c.textPrimary, height: 1.35)),
+              Text(
+                body,
+                style: TextStyle(
+                  color: deleted ? c.textHint : c.textPrimary,
+                  fontStyle: deleted ? FontStyle.italic : null,
+                  height: 1.35,
+                ),
+              ),
             if (at != null)
               Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(
-                  '${two(at.day)}/${two(at.month)} ${two(at.hour)}:${two(at.minute)}',
+                  '${two(at.day)}/${two(at.month)} ${two(at.hour)}:${two(at.minute)}'
+                  '${m['edited'] == true && !deleted ? ' · ${context.tt('help.edited')}' : ''}',
                   style: TextStyle(color: c.textHint, fontSize: 11),
                 ),
               ),
           ],
         ),
+      ),
+    );
+    if (deleted) return bubble;
+
+    // Slide a message to the right to answer it.
+    return Dismissible(
+      key: ValueKey('msg-$id'),
+      direction: DismissDirection.startToEnd,
+      dismissThresholds: const {DismissDirection.startToEnd: 0.2},
+      confirmDismiss: (_) async {
+        _reply(m);
+        return false;
+      },
+      background: Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Icon(Icons.reply_rounded, color: c.brand),
+        ),
+      ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPressStart: (d) => _menu(m, d.globalPosition),
+        onSecondaryTapUp: (d) => _menu(m, d.globalPosition),
+        child: bubble,
       ),
     );
   }

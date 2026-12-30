@@ -12,7 +12,7 @@
   #define AppGuid "{{6E0B7C2A-4F1D-4B8E-9C3A-2D5F8A1B7E44}"
   #define OutputName "Mbunie-VPN-Setup"
 #endif
-#define AppVersion "1.0.30"
+#define AppVersion "1.0.31"
 #define AppExe "mvpn.exe"
 #define BuildDir "..\..\build\windows\x64\runner\Release"
 

@@ -256,7 +256,7 @@ class _RootShellState extends State<RootShell> {
       (Icons.home_outlined, Icons.home_rounded, context.tt('nav.home')),
       (Icons.dns_outlined, Icons.dns_rounded, context.tt('nav.servers')),
       (Icons.settings_outlined, Icons.settings_rounded, context.tt('nav.settings')),
-      (Icons.support_agent_outlined, Icons.support_agent_rounded, context.tt('nav.help')),
+      (Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, context.tt('nav.help')),
     ];
     void select(int i) => setState(() => _index = i);
 

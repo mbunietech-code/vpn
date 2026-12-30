@@ -95,10 +95,15 @@ class ApiClient {
     File? image,
     required String platform,
     required String version,
+    int? replyTo,
   }) async {
     if (image == null) {
-      await _post('/api/support/chat',
-          {'body': body, 'platform': platform, 'version': version});
+      await _post('/api/support/chat', {
+        'body': body,
+        'platform': platform,
+        'version': version,
+        'reply_to': ?replyTo,
+      });
       return;
     }
     final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/support/chat'))
@@ -109,6 +114,7 @@ class ApiClient {
       ..fields['version'] = version
       ..files.add(await http.MultipartFile.fromPath('image', image.path));
     if (body.isNotEmpty) req.fields['body'] = body;
+    if (replyTo != null) req.fields['reply_to'] = '$replyTo';
 
     final res = await http.Response.fromStream(
         await _http.send(req).timeout(const Duration(seconds: 60)));
@@ -116,6 +122,22 @@ class ApiClient {
   }
 
   /// A photo support sent (or the customer's own).
+  /// Allowed by the server for a few minutes after sending.
+  Future<void> supportEdit(int messageId, String body) async {
+    _decode(await _http
+        .put(Uri.parse('$baseUrl/api/support/chat/messages/$messageId'),
+            headers: {..._headers(), 'Content-Type': 'application/json'},
+            body: jsonEncode({'body': body}))
+        .timeout(const Duration(seconds: 30)));
+  }
+
+  Future<void> supportDelete(int messageId) async {
+    _decode(await _http
+        .delete(Uri.parse('$baseUrl/api/support/chat/messages/$messageId'),
+            headers: _headers())
+        .timeout(const Duration(seconds: 30)));
+  }
+
   Future<Uint8List> supportFile(int messageId) async {
     final res = await _http
         .get(Uri.parse('$baseUrl/api/support/chat/messages/$messageId/file'),

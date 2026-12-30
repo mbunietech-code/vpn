@@ -88,8 +88,7 @@ class HomeScreen extends StatelessWidget {
             ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      body: _HomeBody(
         children: [
           if (state.updateRequired || state.updateVersion != null)
             Padding(
@@ -213,6 +212,40 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _LiveCard(),
         ],
+      ),
+    );
+  }
+}
+
+/// Scrolls on phones. The Windows app has a small fixed window, so there
+/// everything shrinks together until it fits, with nothing to scroll.
+class _HomeBody extends StatelessWidget {
+  const _HomeBody({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Platform.isWindows) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        children: children,
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, box) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: box.maxWidth,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ),
       ),
     );
   }
