@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\PartnerController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PlanController;
 use App\Http\Controllers\Api\SubscriptionController;
+use App\Http\Controllers\Api\SupportChatController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Middleware\EnsureAdminApp;
 use App\Http\Middleware\RejectRevokedDevice;
@@ -50,6 +51,12 @@ Route::middleware(['auth:sanctum', RejectRevokedDevice::class])->group(function 
 
     Route::get('subscription', [SubscriptionController::class, 'show']);
     Route::post('subscription/device', [SubscriptionController::class, 'registerDevice']);
+
+    // "Help" chat, answered from the MbunieEduHub inbox.
+    Route::get('support/chat', [SupportChatController::class, 'show'])->middleware('throttle:60,1,support-read');
+    Route::post('support/chat', [SupportChatController::class, 'store'])->middleware('throttle:15,1,support-send');
+    Route::get('support/chat/messages/{message}/file', [SupportChatController::class, 'file'])
+        ->whereNumber('message')->middleware('throttle:60,1,support-file');
 
     if (App::environment('local')) {
         Route::post('dev/pay', [DevController::class, 'pay']);

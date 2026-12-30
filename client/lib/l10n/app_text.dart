@@ -39,6 +39,17 @@ class AppTextScope extends InheritedWidget {
 }
 
 const _map = <String, Map<String, String>>{
+  // ---- VpnService disclosure ----
+  'disclosure.title': {'en': 'Before you use the VPN'},
+  'disclosure.vpnTitle': {'en': 'Why the app uses VpnService'},
+  'disclosure.vpnBody': {'en': 'Mbunie VPN uses the Android VpnService to create an encrypted tunnel from your device to our VPN servers, so that your internet traffic travels through that tunnel. This is the main function of the app. Android will ask you to allow the VPN connection.'},
+  'disclosure.dataTitle': {'en': 'Data we collect'},
+  'disclosure.dataBody': {'en': 'Your email or phone number, a device identifier, device model, operating system and app version, whether the VPN is connected, connection error messages, the amount of data used, your IP address at sign-up, your plan and payment records, and the messages and photos you send to Help.'},
+  'disclosure.useTitle': {'en': 'What it is used for'},
+  'disclosure.useBody': {'en': 'To sign you in, apply your plan and device limit, run the service, fix connection problems and prevent abuse. We do not log the websites you visit, your DNS queries or the content of your traffic, and we do not sell your data or use the VPN for advertising.'},
+  'disclosure.privacy': {'en': 'Read the Privacy Policy'},
+  'disclosure.agree': {'en': 'Agree and continue'},
+  'disclosure.decline': {'en': 'Decline and close'},
   // ---- common ----
   'app.name': {'en': 'Mbunie VPN', 'sw': 'Mbunie VPN', 'zh': 'Mbunie VPN'},
   'common.retry': {'en': 'Try again', 'sw': 'Jaribu tena', 'zh': '重试'},
@@ -599,6 +610,32 @@ const _map = <String, Map<String, String>>{
   'nav.home': {'en': 'Home', 'sw': 'Nyumbani', 'zh': '主页'},
   'nav.servers': {'en': 'Servers', 'sw': 'Seva', 'zh': '服务器'},
   'nav.settings': {'en': 'Settings', 'sw': 'Mipangilio', 'zh': '设置'},
+  'nav.help': {'en': 'Help', 'sw': 'Msaada', 'zh': '帮助'},
+
+  'help.title': {'en': 'Help and feedback', 'sw': 'Msaada na maoni', 'zh': '帮助与反馈'},
+  'help.empty': {
+    'en': 'Tell us the problem or what you think. Our team answers here.',
+    'sw': 'Tueleze tatizo au maoni yako. Timu yetu itakujibu hapa.',
+    'zh': '请描述您的问题或建议，我们会在这里回复您。',
+  },
+  'help.hint': {'en': 'Write a message', 'sw': 'Andika ujumbe', 'zh': '输入消息'},
+  'help.send': {'en': 'Send', 'sw': 'Tuma', 'zh': '发送'},
+  'help.photo': {'en': 'Send a screenshot', 'sw': 'Tuma picha', 'zh': '发送截图'},
+  'help.photoTooBig': {
+    'en': 'That photo is larger than 6 MB.',
+    'sw': 'Picha hiyo ni kubwa kuliko MB 6.',
+    'zh': '图片超过 6 MB。',
+  },
+  'help.otherFile': {
+    'en': 'A file you can open on mbuniehub.com',
+    'sw': 'Faili unaloweza kufungua mbuniehub.com',
+    'zh': '请在 mbuniehub.com 打开此文件',
+  },
+  'help.offline': {
+    'en': 'Could not reach support. Check your internet, or email support@mbuniehub.com.',
+    'sw': 'Imeshindikana kufikia support. Angalia internet, au tuma email support@mbuniehub.com.',
+    'zh': '无法连接客服。请检查网络，或发送邮件至 support@mbuniehub.com。',
+  },
 
   'auth.hub': {'en': 'Sign in with MbunieHub', 'sw': 'Ingia kwa MbunieHub', 'zh': '使用 MbunieHub 登录'},
   'auth.hubHint': {

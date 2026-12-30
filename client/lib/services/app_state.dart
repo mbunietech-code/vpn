@@ -19,11 +19,12 @@ import 'vpn_controller.dart';
 
 /// [offline]: signed in, but the server could not be reached and no saved
 /// plan lets the app start without it.
-enum AuthGate { loading, needsAuth, needsPlan, ready, offline }
+enum AuthGate { loading, disclosure, needsAuth, needsPlan, ready, offline }
 
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
-  AppState({ApiClient? api, VpnController? vpn})
-      : api = api ?? ApiClient(),
+  AppState({ApiClient? api, VpnController? vpn, bool? requireDisclosure})
+      : requireDisclosure = requireDisclosure ?? Platform.isAndroid,
+        api = api ?? ApiClient(),
         vpn = vpn ?? VpnController() {
     // Forward VPN state changes to app-wide listeners.
     this.vpn.addListener(notifyListeners);
@@ -210,10 +211,31 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   List<String> currencies = const ['usd', 'cny'];
   List<PayMethod> payMethods = const [];
 
+  // ---- VpnService disclosure (Google Play) ----------------------------
+
+  /// Android: say what the VPN does with data and get a yes first.
+  final bool requireDisclosure;
+
+  static const disclosureKey = 'mvpn_vpn_disclosure_accepted';
+
+  Future<void> acceptDisclosure() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(disclosureKey, true);
+    gate = AuthGate.loading;
+    notifyListeners();
+    await bootstrap();
+  }
+
   Future<void> bootstrap() async {
     await vpn.loadPrefs();
     final prefs = await SharedPreferences.getInstance();
     localeOverride = prefs.getString('mvpn_locale');
+    // Nothing is read from the device or sent anywhere before the user agrees.
+    if (requireDisclosure && !(prefs.getBool(disclosureKey) ?? false)) {
+      gate = AuthGate.disclosure;
+      notifyListeners();
+      return;
+    }
     // The random per-install id changed on every reinstall, so one phone
     // showed up as several devices. Prefer an id tied to the hardware and
     // keep the old one so the server can merge the existing row.
@@ -480,6 +502,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       ClashTraffic.visible.value =
           state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
     }
+    if (gate == AuthGate.disclosure) return;
     // VIP: the organiser may have ended or switched off the pass meanwhile.
     if (state == AppLifecycleState.resumed) unawaited(checkVipPass());
     if (state == AppLifecycleState.resumed) {

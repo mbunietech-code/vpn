@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -82,6 +83,47 @@ class ApiClient {
           {'plan': plan, 'provider': provider, 'currency': currency});
 
   Future<Map<String, dynamic>> subscription() => _get('/api/subscription');
+
+  // ---- support chat ---------------------------------------------------
+
+  Future<Map<String, dynamic>> supportMessages(String platform, String version) =>
+      _get('/api/support/chat?platform=$platform&version=$version');
+
+  /// Text, a photo, or both.
+  Future<void> supportSend({
+    required String body,
+    File? image,
+    required String platform,
+    required String version,
+  }) async {
+    if (image == null) {
+      await _post('/api/support/chat',
+          {'body': body, 'platform': platform, 'version': version});
+      return;
+    }
+    final req = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/support/chat'))
+      ..headers['Accept'] = 'application/json'
+      ..headers['Authorization'] = 'Bearer $token'
+      ..headers.addAll(deviceHeaders)
+      ..fields['platform'] = platform
+      ..fields['version'] = version
+      ..files.add(await http.MultipartFile.fromPath('image', image.path));
+    if (body.isNotEmpty) req.fields['body'] = body;
+
+    final res = await http.Response.fromStream(
+        await _http.send(req).timeout(const Duration(seconds: 60)));
+    _decode(res);
+  }
+
+  /// A photo support sent (or the customer's own).
+  Future<Uint8List> supportFile(int messageId) async {
+    final res = await _http
+        .get(Uri.parse('$baseUrl/api/support/chat/messages/$messageId/file'),
+            headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    if (res.statusCode >= 400) throw ApiException(res.statusCode, {});
+    return res.bodyBytes;
+  }
 
   // ---- v1 manual payment ----------------------------------------------
 

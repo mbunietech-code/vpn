@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -5,10 +7,12 @@ import 'package:window_manager/window_manager.dart';
 
 import 'config.dart';
 import 'l10n/app_text.dart';
+import 'screens/disclosure_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding.dart';
 import 'screens/servers_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/support_screen.dart';
 import 'services/app_state.dart';
 import 'services/app_updater.dart';
 import 'services/desktop_tray.dart';
@@ -89,6 +93,7 @@ class _Gate extends StatelessWidget {
     final state = MvpnScope.of(context);
     return switch (state.gate) {
       AuthGate.loading => const _Splash(),
+      AuthGate.disclosure => const DisclosureScreen(),
       AuthGate.needsAuth => const AuthScreen(),
       AuthGate.needsPlan =>
         MvpnConfig.vip ? const VipEndedScreen() : const PlansScreen(),
@@ -195,8 +200,6 @@ class _RootShellState extends State<RootShell> {
   /// The update already offered in this run ("Later" asks again next start).
   String? _offeredUpdate;
 
-  static const _tabs = [HomeScreen(), ServersScreen(), SettingsScreen()];
-
   /// Pops up "Update available" once per version and run.
   void _maybeOfferUpdate(AppState state) {
     final v = state.updateVersion;
@@ -240,26 +243,70 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     _maybeOfferUpdate(MvpnScope.of(context));
     final c = context.mvpn;
+    final body = IndexedStack(
+      index: _index,
+      children: [
+        const HomeScreen(),
+        const ServersScreen(),
+        const SettingsScreen(),
+        SupportScreen(active: _index == 3),
+      ],
+    );
+    final tabs = [
+      (Icons.home_outlined, Icons.home_rounded, context.tt('nav.home')),
+      (Icons.dns_outlined, Icons.dns_rounded, context.tt('nav.servers')),
+      (Icons.settings_outlined, Icons.settings_rounded, context.tt('nav.settings')),
+      (Icons.support_agent_outlined, Icons.support_agent_rounded, context.tt('nav.help')),
+    ];
+    void select(int i) => setState(() => _index = i);
+
+    // A computer window has its menu down the right side.
+    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+      return Scaffold(
+        body: Row(
+          children: [
+            Expanded(child: body),
+            VerticalDivider(width: 1, thickness: 1, color: c.border),
+            NavigationRail(
+              selectedIndex: _index,
+              onDestinationSelected: select,
+              labelType: NavigationRailLabelType.all,
+              backgroundColor: c.surface,
+              indicatorColor: c.brand.withValues(alpha: 0.12),
+              selectedIconTheme: IconThemeData(color: c.brand),
+              unselectedIconTheme: IconThemeData(color: c.textHint),
+              selectedLabelTextStyle:
+                  TextStyle(color: c.brand, fontSize: 11.5, fontWeight: FontWeight.w600),
+              unselectedLabelTextStyle:
+                  TextStyle(color: c.textHint, fontSize: 11.5, fontWeight: FontWeight.w600),
+              destinations: [
+                for (final (icon, selected, label) in tabs)
+                  NavigationRailDestination(
+                    icon: Icon(icon),
+                    selectedIcon: Icon(selected),
+                    label: Text(label),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
-      body: IndexedStack(index: _index, children: _tabs),
+      body: body,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(border: Border(top: BorderSide(color: c.border))),
         child: NavigationBar(
           selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
+          onDestinationSelected: select,
           destinations: [
-            NavigationDestination(
-                icon: const Icon(Icons.home_outlined),
-                selectedIcon: const Icon(Icons.home_rounded),
-                label: context.tt('nav.home')),
-            NavigationDestination(
-                icon: const Icon(Icons.dns_outlined),
-                selectedIcon: const Icon(Icons.dns_rounded),
-                label: context.tt('nav.servers')),
-            NavigationDestination(
-                icon: const Icon(Icons.settings_outlined),
-                selectedIcon: const Icon(Icons.settings_rounded),
-                label: context.tt('nav.settings')),
+            for (final (icon, selected, label) in tabs)
+              NavigationDestination(
+                icon: Icon(icon),
+                selectedIcon: Icon(selected),
+                label: label,
+              ),
           ],
         ),
       ),
