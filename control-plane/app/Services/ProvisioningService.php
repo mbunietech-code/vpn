@@ -58,9 +58,17 @@ class ProvisioningService
             ->latest('expires_at')
             ->first();
 
-        $base = $existing && $existing->expires_at && $existing->expires_at->isFuture()
-            ? $existing->expires_at
-            : now();
+        // New days start when the time already paid for ends, whichever plan
+        // it is on: switching from monthly to 3 months must not lose days.
+        // Free trials and an admin's unlimited access are not paid time.
+        $paidUntil = $user->subscriptions()
+            ->whereIn('plan_code', Plan::where('is_trial', false)->pluck('code'))
+            ->whereIn('status', ['active', 'pending'])
+            ->where('expires_at', '>', now())
+            ->where('expires_at', '<', Subscription::UNLIMITED_UNTIL)
+            ->latest('expires_at')
+            ->first();
+        $base = $paidUntil?->expires_at ?? now();
 
         if ($existing) {
             $existing->update([
@@ -78,7 +86,7 @@ class ProvisioningService
             'sub_token' => Str::random(48),
             'max_devices' => $plan->max_devices,
             'started_at' => now(),
-            'expires_at' => now()->addDays($plan->days),
+            'expires_at' => $base->copy()->addDays($plan->days),
         ]);
     }
 

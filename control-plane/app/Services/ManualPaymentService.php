@@ -100,7 +100,16 @@ class ManualPaymentService
         }
 
         $expires = $sub->expires_at->copy()->subDays($invoice->plan()?->days ?? 0);
-        if ($expires->isFuture()) {
+        // A subscription opened by this payment alone, on top of another plan
+        // that covers the remaining time, ends now: nothing on it was paid.
+        $coveredElsewhere = $expires->isFuture()
+            && ! Invoice::whereKeyNot($invoice->getKey())
+                ->where('subscription_id', $sub->id)->where('status', 'paid')->exists()
+            && Subscription::whereKeyNot($sub->getKey())
+                ->where('user_id', $sub->user_id)->where('status', 'active')
+                ->where('expires_at', '>=', $expires)->exists();
+
+        if ($expires->isFuture() && ! $coveredElsewhere) {
             // Time paid for by other invoices stays.
             $sub->update(['expires_at' => $expires]);
 
