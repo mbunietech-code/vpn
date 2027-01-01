@@ -117,6 +117,9 @@ return [
         ],
         // Who gets "payment to review" emails (comma separated). Empty = every VPN admin.
         'payment_alert_emails' => env('MVPN_PAYMENT_ALERT_EMAILS'),
+        // Node capacity alerts (Admin > Alerts + email to the alert recipients).
+        'quota_alert_percent' => (int) env('MVPN_QUOTA_ALERT_PERCENT', 80),
+        'subscriber_alert' => (int) env('MVPN_SUBSCRIBER_ALERT', 80),
 
         // Approve a payment screenshot the moment it arrives (checked later).
         'auto_approve_proofs' => (bool) env('MVPN_AUTO_APPROVE_PROOFS', false),

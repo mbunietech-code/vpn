@@ -45,7 +45,9 @@ jobs:
       - run: flutter pub get
       - run: dart analyze lib
       - run: flutter test
-      - run: flutter build apk --debug
+      # No `flutter build apk` here: it needs android/app/libs/libbox.aar (the
+      # sing-box engine), which is gitignored and cannot be built on a plain runner.
+      # Android release builds are made locally (see docs/).
 
   node-agent:
     runs-on: ubuntu-latest
